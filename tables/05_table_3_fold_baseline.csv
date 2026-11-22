@@ -1,0 +1,4 @@
+target,RMSE_mean,RMSE_std,NRMSE_mean,NRMSE_std
+Specific Death Rate [d^-1],0.003314,5.441e-05,0.293,0.01891
+Specific Growth Rate [d^-1],0.02703,7.52e-05,0.4076,0.007944
+Specific Production Rate [pg cell^-1 d^-1],2.496,0.01288,0.4705,0.002542

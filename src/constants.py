@@ -1,14 +1,9 @@
-# =======================================================================
-# CONSTANTS
-# Define constant values that do not change throughout your program.
-# =======================================================================
-
 #random seed
 Random_Seed=0
 
 #model settings
 Test_Size=0.2
-EPOCHS=400
+EPOCHS= 20
 Valid_Frac=0.1
 
 #cross validation settings
@@ -23,7 +18,11 @@ Figures_Path="figures"
 Dataset_Path="datasets/dataset_cell_growth_7factor.csv"
 
 #hyperparameter search
-Param_Grid={"hidden_layers": [(8,),(16,8),(32,16,8)], "activation": ["sigmoid","tanh","relu","leakyrelu"], "learning_rate":[0.001,0.01], "batch_size":[256,512], "weight_decay":[0.0,0.01]}
+Param_Grid={"hidden_layers": [(8,),(16,8),(32,16,8)],
+            "activation": ["sigmoid","tanh","relu","leakyrelu"],
+            "learning_rate":[0.001,0.01],
+            "batch_size":[256,512],
+            "weight_decay":[0.0,0.01]}
 
 # Figure constants
 Figure_width = 14.39 / 2.54

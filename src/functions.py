@@ -1,7 +1,3 @@
-# =======================================================================
-# FUNCTIONS
-# Define reusable helper functions in this file.
-# =======================================================================
 import random
 import os
 import torch
@@ -15,7 +11,7 @@ from sklearn.model_selection import ParameterGrid
 from .constants import Dataset_Path, Random_Seed, Test_Size, Tables_Path, Param_Grid, EPOCHS, n_Folds_Optimal, Figures_Path, Figure_width, Figure_height, Fontsize_xy_label, Fontsize_ticks, Fontsize_legend, Fontsize_title
 from .classes import FullyConnectedNeuralNetwork
 from sklearn.model_selection import KFold #found reference for this to do 4 fold cv. instead of shuffling 'manually'
-
+from src.constants import EPOCHS, Tables_Path, n_Folds_Optimal, n_folds_one_factor, Valid_Frac
 
 
 #progress bar
@@ -26,6 +22,7 @@ def progress_bar(c_iter, n_iters, n_updates=1000, length_bar=20):
         length_fill = round(length_bar * progress)
         length_void = length_bar - length_fill
         sys.stdout.write(f"\r{progress:6.0%} [" + length_fill * "=" + length_void * " " + "]")
+        sys.stdout.flush()
 
 #load dataset
 def load_dataset():
@@ -54,15 +51,17 @@ def calculate_metrics(y_actual, y_pred, targets):
         records.append({"target": target, "RMSE": rmse, "NRMSE": nrmse})
 
     return records
+
 # Save dataframe to CSV
-def save_results(df, filename):
+def save_results(df, filename, float_format=None):
     os.makedirs(Tables_Path, exist_ok=True)
     filepath = os.path.join(Tables_Path, filename)
-    df.to_csv(filepath, index=False)
+    df.to_csv(filepath, index=False, float_format=float_format)
     return filepath
 
 #baseline hyperparameter grid search
-def run_grid_search(x_train, y_train, x_test, y_test, targets, param_grid=Param_Grid, epochs=EPOCHS):
+def run_grid_search(x_train, y_train, x_test, y_test, targets,
+                    param_grid=Param_Grid, epochs=EPOCHS, on_fit_complete=None):
     grid=list(ParameterGrid(param_grid))
     n_iters=len(grid)
     param_keys=list(param_grid.keys())
@@ -77,7 +76,7 @@ def run_grid_search(x_train, y_train, x_test, y_test, targets, param_grid=Param_
         torch.manual_seed(Random_Seed)
 
         # Create and train model
-        model = FullyConnectedNeuralNetwork(epochs=epochs, verbose=False, random_state=Random_Seed, **hyperparameters)
+        model = FullyConnectedNeuralNetwork(epochs=epochs, valid_frac=Valid_Frac, random_state=Random_Seed, **hyperparameters)
         model.fit(x_train, y_train)
         y_pred = model.predict(x_test)
 
@@ -91,20 +90,27 @@ def run_grid_search(x_train, y_train, x_test, y_test, targets, param_grid=Param_
             records.append(row)
         #Save results after each combination
         df_export = pd.DataFrame(records)
-        save_results(df_export, "table_grid_search.csv")
-        progress_bar(c_iter, n_iters)
+        save_results(df_export, "01_table_grid_search.csv")
+        if on_fit_complete is None:
+            progress_bar(c_iter, n_iters)
+        else:
+            on_fit_complete()
     print()
     return df_export
 
 #find optimal hyperparameters
 def get_optimal_hyperparameters(df_grid):
     df_summary = df_grid.groupby(list(Param_Grid.keys()), as_index=False)["NRMSE"].mean()
+
     #sorting from lowest to highest NRMSE:
     df_summary = df_summary.sort_values("NRMSE", ascending=True)
+
     #lowest NRMSE combo:
     best_row = df_summary.iloc[0]
+
     #optimal hyperparameters:
     optimal_params ={"hidden_layers": best_row["hidden_layers"], "activation": best_row["activation"], "learning_rate": float(best_row["learning_rate"]),"batch_size": int(best_row["batch_size"]),"weight_decay": float(best_row["weight_decay"])}
+
     #make hidden_layers back into a tuple
     for layers in Param_Grid["hidden_layers"]:
         if str(layers) == str(optimal_params["hidden_layers"]):
@@ -113,48 +119,63 @@ def get_optimal_hyperparameters(df_grid):
     return optimal_params, df_summary
 
 #cross_validation (4-fold)
-def run_cross_validation(x, y, targets, hyperparameters, n_splits=n_Folds_Optimal, epochs=EPOCHS):
-    #KFold object
-    kfold=KFold(n_splits=n_splits, shuffle=True, random_state=Random_Seed)
+def run_cross_validation(
+    x, y, targets, hyperparameters,
+    n_splits=n_Folds_Optimal,
+    epochs=EPOCHS,
+    verbose=True,
+    on_fit_complete=None,
+):
+    kfold = KFold(n_splits=n_splits, shuffle=True, random_state=Random_Seed)
 
-    #store
-    fold_records=[]
-    loss_records=[]
-    print(f"Starting cross validation ({n_splits} folds)...")
+    fold_records = []
+    loss_records = []
 
-    #train and evaluate one model for each fold
+    if verbose:
+        print(f"Starting cross validation ({n_splits} folds)...")
+
+    # Train and evaluate one model per fold.
     for fold_idx, (train_idx, val_idx) in enumerate(kfold.split(x), start=1):
-
         random.seed(Random_Seed + fold_idx)
         np.random.seed(Random_Seed + fold_idx)
         torch.manual_seed(Random_Seed + fold_idx)
-        # create and train model
-        model = FullyConnectedNeuralNetwork(epochs=epochs, verbose=False, random_state=Random_Seed, **hyperparameters)
+
+        model = FullyConnectedNeuralNetwork(
+            epochs=epochs,
+            valid_frac=Valid_Frac,
+            verbose=False,
+            random_state=Random_Seed,
+            **hyperparameters,
+        )
         model.fit(x[train_idx], y[train_idx])
         y_pred_fold = model.predict(x[val_idx])
 
-        #calc performance metrics:
         metrics = calculate_metrics(y[val_idx], y_pred_fold, targets)
-
-        for m in metrics:
-            row={"fold": fold_idx}
-            row.update(m)
-            fold_records.append(row)
+        for metric in metrics:
+            fold_records.append({"fold": fold_idx, **metric})
 
         for loss in model.loss_history:
-            row={"fold": fold_idx}
-            row.update(loss)
-            loss_records.append(row)
+            loss_records.append({"fold": fold_idx, **loss})
 
-        print(f"Completed fold {fold_idx}/{n_splits}")
+        # Advance the overall progress bar once per completed fold.
+        if on_fit_complete is not None:
+            on_fit_complete()
 
-    #Results into dataframes
-    df_folds=pd.DataFrame(fold_records)
-    df_losses= pd.DataFrame(loss_records)
+        if verbose:
+            print(f"Completed fold {fold_idx}/{n_splits}")
 
-#mean and standard deviation RMSE and NRMSE across CV folds
-    df_summary=df_folds.groupby("target")[["RMSE", "NRMSE"]].agg(["mean", "std"])
+    df_folds = pd.DataFrame(fold_records)
+    df_losses = pd.DataFrame(loss_records)
+
+    df_summary = df_folds.groupby("target", as_index=False).agg(
+        RMSE_mean=("RMSE", "mean"),
+        RMSE_std=("RMSE", "std"),
+        NRMSE_mean=("NRMSE", "mean"),
+        NRMSE_std=("NRMSE", "std"),
+    )
+
     return df_folds, df_summary, df_losses
+
 #Plot 2x2 4-fold cross-validation loss curves
 def plot_cv_losses(df_losses):
     fig, ax = plt.subplots(nrows=2, ncols=2, figsize=(Figure_width, Figure_height), dpi=200, layout="constrained")
@@ -178,4 +199,59 @@ def plot_cv_losses(df_losses):
     fig.savefig(os.path.join("figures", "figure_4_fold_convergence.png"))
     plt.close(fig)
 
+def comparison_values(optimal_params):
+    # Ordered lists with enough values on each side of the grid-search options.
+    candidates = {
+        "hidden_layers": [
+            (2,), (4,), (8,), (16, 8), (32, 16, 8),
+            (64, 32, 16), (128, 64, 32),
+        ],
+        "learning_rate": [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.02, 0.03],
+        "batch_size": [64, 128, 256, 512, 1024, 2048],
+        "weight_decay": [0.0, 0.001, 0.01, 0.03, 0.1],
+    }
+
+    comparisons = {"activation": ["sigmoid", "tanh", "relu", "leakyrelu"]}
+
+    for name, values in candidates.items():
+        baseline_value = optimal_params[name]
+
+        if name == "weight_decay" and baseline_value == 0.0:
+            comparisons[name] = values
+        else:
+            position = values.index(baseline_value)
+            comparisons[name] = values[position - 2:position + 3]
+
+    return comparisons
+
+
+def print_comparison(parameter, results, values, baseline_value, targets):
+    target_labels = {
+        target: target.split(" [", 1)[0].removeprefix("Specific ")
+        for target in targets
+    }
+
+    display = results.assign(
+        target=results["target"].map(target_labels),
+        NRMSE=results["NRMSE_mean"].map("{:.4f}".format)
+        + " ± "
+        + results["NRMSE_std"].map("{:.4f}".format),
+    )
+
+    table = display.pivot(
+        index=parameter, columns="target", values="NRMSE",
+    ).reindex(
+        index=[str(value) for value in values],
+        columns=list(target_labels.values()),
+    )
+
+    table.index = [
+        f"{value} (baseline)" if value == str(baseline_value) else value
+        for value in table.index
+    ]
+    table.index.name = parameter
+    table.columns.name = None
+
+    print(f"\n{parameter} | {n_folds_one_factor}-fold mean NRMSE ± SD")
+    print(table.to_string())
 

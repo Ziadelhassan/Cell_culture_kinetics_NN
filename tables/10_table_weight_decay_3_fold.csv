@@ -1,0 +1,16 @@
+weight_decay,target,RMSE_mean,RMSE_std,NRMSE_mean,NRMSE_std
+0.0,Specific Death Rate [d^-1],0.003314,5.441e-05,0.293,0.01891
+0.0,Specific Growth Rate [d^-1],0.02703,7.52e-05,0.4076,0.007944
+0.0,Specific Production Rate [pg cell^-1 d^-1],2.496,0.01288,0.4705,0.002542
+0.001,Specific Death Rate [d^-1],0.003297,5.08e-05,0.2915,0.01877
+0.001,Specific Growth Rate [d^-1],0.02702,0.0001122,0.4074,0.008266
+0.001,Specific Production Rate [pg cell^-1 d^-1],2.498,0.02369,0.4708,0.004751
+0.01,Specific Death Rate [d^-1],0.003311,4.918e-05,0.2928,0.0187
+0.01,Specific Growth Rate [d^-1],0.02701,9.237e-05,0.4072,0.008236
+0.01,Specific Production Rate [pg cell^-1 d^-1],2.499,0.02358,0.4709,0.004546
+0.03,Specific Death Rate [d^-1],0.003319,5.636e-05,0.2935,0.01935
+0.03,Specific Growth Rate [d^-1],0.02708,0.000156,0.4084,0.009416
+0.03,Specific Production Rate [pg cell^-1 d^-1],2.506,0.0116,0.4723,0.003298
+0.1,Specific Death Rate [d^-1],0.003325,3.195e-05,0.294,0.01724
+0.1,Specific Growth Rate [d^-1],0.0276,0.0001804,0.4162,0.005698
+0.1,Specific Production Rate [pg cell^-1 d^-1],2.513,0.02789,0.4736,0.004925

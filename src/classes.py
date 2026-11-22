@@ -11,8 +11,8 @@ from torch import nn
 from torch.utils.data import TensorDataset, DataLoader, dataloader
 
 
-class FullyConnectedNeuralNetwork:
 
+class FullyConnectedNeuralNetwork:
 
     def __init__(self, hidden_layers=(64,), activation="relu", learning_rate=0.001, epochs=1000, batch_size=1024,
                  weight_decay=0.0, shuffle=True, valid_frac=0.1, random_state=None, verbose=False):
@@ -40,7 +40,6 @@ class FullyConnectedNeuralNetwork:
         self.loss_history = []
         n_features = x.shape[1]
         n_targets = y.shape[1]
-
 
         # Step 1: Split data into training and validation sets
         x_train, x_valid, y_train, y_valid = train_test_split(x, y, test_size=self.valid_frac,

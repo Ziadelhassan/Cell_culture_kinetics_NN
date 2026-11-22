@@ -1,0 +1,16 @@
+batch_size,target,RMSE_mean,RMSE_std,NRMSE_mean,NRMSE_std
+64,Specific Death Rate [d^-1],0.003302,1.256e-05,0.2918,0.01358
+64,Specific Growth Rate [d^-1],0.02693,0.000123,0.4061,0.009011
+64,Specific Production Rate [pg cell^-1 d^-1],2.509,0.02638,0.4728,0.007895
+128,Specific Death Rate [d^-1],0.003327,1.705e-05,0.2941,0.01507
+128,Specific Growth Rate [d^-1],0.0268,0.0001838,0.4041,0.008069
+128,Specific Production Rate [pg cell^-1 d^-1],2.487,0.01044,0.4687,0.003812
+256,Specific Death Rate [d^-1],0.003314,5.441e-05,0.293,0.01891
+256,Specific Growth Rate [d^-1],0.02703,7.52e-05,0.4076,0.007944
+256,Specific Production Rate [pg cell^-1 d^-1],2.496,0.01288,0.4705,0.002542
+512,Specific Death Rate [d^-1],0.003394,8.182e-05,0.3,0.01778
+512,Specific Growth Rate [d^-1],0.02772,0.0003844,0.4181,0.01303
+512,Specific Production Rate [pg cell^-1 d^-1],2.51,0.01742,0.473,0.004719
+1024,Specific Death Rate [d^-1],0.003452,8.587e-05,0.3052,0.01942
+1024,Specific Growth Rate [d^-1],0.02802,0.0003127,0.4225,0.0114
+1024,Specific Production Rate [pg cell^-1 d^-1],2.521,0.01704,0.4751,0.00655
