@@ -5,16 +5,16 @@ import sys
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-
+from itertools import count
+from math import prod
 from sklearn.model_selection import train_test_split
 from sklearn.model_selection import ParameterGrid
-from .constants import Dataset_Path, Random_Seed, Test_Size, Tables_Path, Param_Grid, EPOCHS, n_Folds_Optimal, Figures_Path, Figure_width, Figure_height, Fontsize_xy_label, Fontsize_ticks, Fontsize_legend, Fontsize_title
 from .classes import FullyConnectedNeuralNetwork
-from sklearn.model_selection import KFold #found reference for this to do 4 fold cv. instead of shuffling 'manually'
-from src.constants import EPOCHS, Tables_Path, n_Folds_Optimal, n_folds_one_factor, Valid_Frac
+from sklearn.model_selection import KFold
+from .constants import (Dataset_Path,Random_Seed,Test_Size,Tables_Path,Param_Grid,EPOCHS,n_Folds_Optimal,n_folds_one_factor,Valid_Frac,
+    Figures_Path, Figure_width, Figure_height, Fontsize_xy_label, Fontsize_ticks, Fontsize_legend, Fontsize_title,)
 
 
-#progress bar
 def progress_bar(c_iter, n_iters, n_updates=1000, length_bar=20):
     update_every = max(1, round(n_iters / n_updates))
     if c_iter % update_every == 0:
@@ -24,7 +24,24 @@ def progress_bar(c_iter, n_iters, n_updates=1000, length_bar=20):
         sys.stdout.write(f"\r{progress:6.0%} [" + length_fill * "=" + length_void * " " + "]")
         sys.stdout.flush()
 
-#load dataset
+
+def make_fit_progress():
+    n_grid_fits = prod(len(values) for values in Param_Grid.values())
+
+    # Three alternative activations and four alternatives per other parameter.
+    n_alternatives = 3 + 4 * 4
+    n_three_fold_fits = n_folds_one_factor * (1 + n_alternatives)
+
+    total_fits = n_grid_fits + n_Folds_Optimal + n_three_fold_fits
+    fit_counter = count(start=1)
+
+    def report_fit():
+        progress_bar(next(fit_counter), total_fits)
+
+    return report_fit
+
+
+
 def load_dataset():
     df=pd.read_csv(Dataset_Path)
     features=df.columns[3:]
@@ -34,12 +51,12 @@ def load_dataset():
     y=df.loc[:,targets].to_numpy()
     return x,y,features,targets
 
-#data splitting
+
 def split_dataset(x, y):
     x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=Test_Size, random_state=Random_Seed)
     return x_train, x_test, y_train, y_test
 
-#calc RMSE and NRMSE
+
 def calculate_metrics(y_actual, y_pred, targets):
     # Calculate the interquartile range (IQR)
     iqr = np.quantile(y_actual, q=0.75, axis=0) - np.quantile(y_actual, q=0.25, axis=0)
@@ -52,14 +69,14 @@ def calculate_metrics(y_actual, y_pred, targets):
 
     return records
 
-# Save dataframe to CSV
+
 def save_results(df, filename, float_format=None):
     os.makedirs(Tables_Path, exist_ok=True)
     filepath = os.path.join(Tables_Path, filename)
     df.to_csv(filepath, index=False, float_format=float_format)
     return filepath
 
-#baseline hyperparameter grid search
+
 def run_grid_search(x_train, y_train, x_test, y_test, targets,
                     param_grid=Param_Grid, epochs=EPOCHS, on_fit_complete=None):
     grid=list(ParameterGrid(param_grid))
@@ -98,7 +115,7 @@ def run_grid_search(x_train, y_train, x_test, y_test, targets,
     print()
     return df_export
 
-#find optimal hyperparameters
+
 def get_optimal_hyperparameters(df_grid):
     df_summary = df_grid.groupby(list(Param_Grid.keys()), as_index=False)["NRMSE"].mean()
 
@@ -118,7 +135,7 @@ def get_optimal_hyperparameters(df_grid):
             break
     return optimal_params, df_summary
 
-#cross_validation (4-fold)
+
 def run_cross_validation(
     x, y, targets, hyperparameters,
     n_splits=n_Folds_Optimal,
@@ -176,7 +193,7 @@ def run_cross_validation(
 
     return df_folds, df_summary, df_losses
 
-#Plot 2x2 4-fold cross-validation loss curves
+
 def plot_cv_losses(df_losses):
     fig, ax = plt.subplots(nrows=2, ncols=2, figsize=(Figure_width, Figure_height), dpi=200, layout="constrained")
 
@@ -188,7 +205,6 @@ def plot_cv_losses(df_losses):
         df_fold = df_losses[df_losses["fold"] == fold_idx]
         ax[row,col].plot(df_fold["epoch"], df_fold["loss_train"], label="Training loss")
         ax[row, col].plot(df_fold["epoch"],df_fold["loss_valid"],label="Validation loss",linestyle="--")
-
         ax[row, col].set_title(f"Fold {fold_idx}", fontsize=Fontsize_title)
         ax[row, col].set_xlabel("Epoch", fontsize=Fontsize_xy_label)
         ax[row, col].set_ylabel("Loss (MSE)", fontsize=Fontsize_xy_label)
@@ -199,17 +215,16 @@ def plot_cv_losses(df_losses):
     fig.savefig(os.path.join("figures", "figure_4_fold_convergence.png"))
     plt.close(fig)
 
+
 def comparison_values(optimal_params):
     # Ordered lists with enough values on each side of the grid-search options.
     candidates = {
         "hidden_layers": [
             (2,), (4,), (8,), (16, 8), (32, 16, 8),
-            (64, 32, 16), (128, 64, 32),
-        ],
+            (64, 32, 16), (128, 64, 32),],
         "learning_rate": [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.02, 0.03],
         "batch_size": [64, 128, 256, 512, 1024, 2048],
-        "weight_decay": [0.0, 0.001, 0.01, 0.03, 0.1],
-    }
+        "weight_decay": [0.0, 0.001, 0.01, 0.03, 0.1], }
 
     comparisons = {"activation": ["sigmoid", "tanh", "relu", "leakyrelu"]}
 
@@ -244,6 +259,10 @@ def print_comparison(parameter, results, values, baseline_value, targets):
         index=[str(value) for value in values],
         columns=list(target_labels.values()),
     )
+
+    overall_mean = results.groupby(parameter)["NRMSE_mean"].mean()
+    table["Overall mean NRMSE"] = overall_mean.reindex(table.index).map(
+        "{:.4f}".format)
 
     table.index = [
         f"{value} (baseline)" if value == str(baseline_value) else value

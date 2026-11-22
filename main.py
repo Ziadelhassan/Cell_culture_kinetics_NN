@@ -1,26 +1,8 @@
-from itertools import count
-from math import prod
-
 import pandas as pd
-
 import src.functions as sf
 from src.constants import EPOCHS, Param_Grid, n_Folds_Optimal, n_folds_one_factor
 
-
-# Count all model fits across the grid search and cross-validation stages.
-n_grid_fits = prod(len(values) for values in Param_Grid.values())
-
-# Three alternative activations and four alternatives for each other parameter.
-n_alternatives = 3 + 4 * 4
-n_comparison_fits = n_folds_one_factor * (1 + n_alternatives)
-
-total_fits = n_grid_fits + n_Folds_Optimal + n_comparison_fits
-fit_counter = count(start=1)
-
-
-def report_fit():
-    sf.progress_bar(next(fit_counter), total_fits)
-
+report_fit = sf.make_fit_progress()
 
 # Load and split the dataset.
 x, y, _, targets = sf.load_dataset()
@@ -30,8 +12,7 @@ x_train, x_test, y_train, y_test = sf.split_dataset(x, y)
 df_grid = sf.run_grid_search(
     x_train, y_train, x_test, y_test, targets,
     epochs=EPOCHS,
-    on_fit_complete=report_fit,
-)
+    on_fit_complete=report_fit,)
 optimal_params, df_grid_summary = sf.get_optimal_hyperparameters(df_grid)
 
 print("\nTop five grid-search configurations")
@@ -46,8 +27,7 @@ df_folds, df_cv_summary, df_losses = sf.run_cross_validation(
     n_splits=n_Folds_Optimal,
     epochs=EPOCHS,
     verbose=False,
-    on_fit_complete=report_fit,
-)
+    on_fit_complete=report_fit,)
 
 sf.save_results(df_folds, "02_table_4_fold_metrics.csv")
 sf.save_results(df_cv_summary, "03_table_4_fold_summary.csv")
@@ -64,8 +44,7 @@ _, df_baseline, _ = sf.run_cross_validation(
     n_splits=n_folds_one_factor,
     epochs=EPOCHS,
     verbose=False,
-    on_fit_complete=report_fit,
-)
+    on_fit_complete=report_fit,)
 sf.save_results(df_baseline, "05_table_3_fold_baseline.csv", float_format="%.4g")
 
 # Change one hyperparameter at a time.
