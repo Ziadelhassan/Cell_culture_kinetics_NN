@@ -1,16 +1,9 @@
-# =======================================================================
-# CLASSES
-# Define custom classes in this file.
-# =======================================================================
 from copy import deepcopy
-
 import torch
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from torch import nn
 from torch.utils.data import TensorDataset, DataLoader, dataloader
-
-
 
 class FullyConnectedNeuralNetwork:
 
