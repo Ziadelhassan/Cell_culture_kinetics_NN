@@ -1,23 +1,73 @@
-# Repository Structure
+# Cell Culture Kinetics Prediction with Neural Networks
+<!-- Alexandre -->
 
-`datasets/`: Store raw data in this directory. Delete `.gitkeep` once you add your own files to this directory.
 
-`figures/`: Export figures created by your code to this directory. Delete `.gitkeep` once you add your own files to this
-directory.
+## Highlights
+<!-- Alexandre -->
 
-`src/`: Store all Python code, except main.py, in this directory.
 
-`tables/`: Export tables created by your code to this directory. Delete `.gitkeep` once you add your own files to this
-directory.
+## Environment
+<!-- Alexandre -->
 
-`.gitignore`: Contains files to be ignored by Git. You can copy the `.gitignore` file from this repository into your own
-project.
 
-`environment.yaml`: Contains information about your conda environment. Run the following command:
-`conda export > environment.yaml` to generate this file for your project. You can delete the last line in this file that
-says `prefix`.
+## Code Design
 
-`main.py`: This is the only Python file that will be run. It should be kept relatively clean and mainly execute code
-from `src/`.
+### Data Loading, Input Features, and Prediction Targets
+<!-- Hannah -->
 
-`README.md`: This file, which contains information about the repository.
+### Data Splitting and Preprocessing
+<!-- Hannah -->
+
+### Neural Network Architecture and Training
+<!-- Hannah -->
+
+### Hyperparameter Grid Search and Model Selection
+<!-- Hannah -->
+
+### Four-Fold Cross-Validation and Convergence Tracking
+<!-- Hannah -->
+
+### One-Factor-at-a-Time Experiments with Three-Fold Cross-Validation
+<!-- Ziad -->
+
+### Polynomial Regression Pipeline and Degree Selection
+<!-- Alexandre -->
+
+
+## Analysis
+
+### Hyperparameter Search Space and Epoch Budget
+<!-- Hannah -->
+
+### Grid Search Results and Selected Neural Network
+<!-- Hannah -->
+
+### Four-Fold Cross-Validation Results and Training Convergence
+<!-- Hannah -->
+
+### One-Factor-at-a-Time Baseline
+<!-- Ziad -->
+
+### Effect of Hidden-Layer Architecture
+<!-- Ziad -->
+
+### Effect of Activation Function
+<!-- Ziad -->
+
+### Effect of Learning Rate
+<!-- Ziad -->
+
+### Effect of Batch Size
+<!-- Ziad -->
+
+### Effect of Weight Decay
+<!-- Ziad -->
+
+### Next Steps with More Computational Resources
+<!-- Ziad -->
+
+### Polynomial Regression Degree Selection and Results
+<!-- Alexandre -->
+
+### Neural Network vs. Polynomial Regression: Prediction Error and Training Time
+<!-- Alexandre -->
