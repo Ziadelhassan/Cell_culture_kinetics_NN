@@ -1,73 +1,73 @@
 # Cell Culture Kinetics Prediction with Neural Networks
-<!-- Alexandre -->
+Alexandre
 
 
 ## Highlights
-<!-- Alexandre -->
+Alexandre
 
 
 ## Environment
-<!-- Alexandre -->
+ Alexandre
 
 
 ## Code Design
 
 ### Data Loading, Input Features, and Prediction Targets
-<!-- Hannah -->
+Hannah
 
 ### Data Splitting and Preprocessing
-<!-- Hannah -->
+Hannah
 
 ### Neural Network Architecture and Training
-<!-- Hannah -->
+Hannah
 
 ### Hyperparameter Grid Search and Model Selection
-<!-- Hannah -->
+Hannah
 
 ### Four-Fold Cross-Validation and Convergence Tracking
-<!-- Hannah -->
+Hannah
 
 ### One-Factor-at-a-Time Experiments with Three-Fold Cross-Validation
-<!-- Ziad -->
+Ziad
 
 ### Polynomial Regression Pipeline and Degree Selection
-<!-- Alexandre -->
+Alexandre
 
 
 ## Analysis
 
 ### Hyperparameter Search Space and Epoch Budget
-<!-- Hannah -->
+Hannah
 
 ### Grid Search Results and Selected Neural Network
-<!-- Hannah -->
+Hannah
 
 ### Four-Fold Cross-Validation Results and Training Convergence
-<!-- Hannah -->
+Hannah
 
 ### One-Factor-at-a-Time Baseline
-<!-- Ziad -->
+Ziad
 
 ### Effect of Hidden-Layer Architecture
-<!-- Ziad -->
+Ziad
 
 ### Effect of Activation Function
-<!-- Ziad -->
+Ziad
 
 ### Effect of Learning Rate
-<!-- Ziad -->
+Ziad
 
 ### Effect of Batch Size
-<!-- Ziad -->
+Ziad
 
 ### Effect of Weight Decay
-<!-- Ziad -->
+Ziad
 
 ### Next Steps with More Computational Resources
-<!-- Ziad -->
+Ziad
 
 ### Polynomial Regression Degree Selection and Results
-<!-- Alexandre -->
+Alexandre
 
 ### Neural Network vs. Polynomial Regression: Prediction Error and Training Time
-<!-- Alexandre -->
+Alexandre
