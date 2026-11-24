@@ -66,7 +66,7 @@ Ziad
 ### Next Steps with More Computational Resources
 Ziad
 
-### Polynomial Regression Degree Selection and Results
+### Polynomial Regression Degree Selection
 Alexandre
 
 ### Neural Network vs. Polynomial Regression
