@@ -24,7 +24,7 @@ Hannah
 ### Hyperparameter Grid Search and Model Selection
 Hannah
 
-### Four-Fold Cross-Validation and Convergence Tracking
+### Four-Fold Cross-Validation
 Hannah
 
 ### One-Factor-at-a-Time Experiments with Three-Fold Cross-Validation
@@ -36,13 +36,13 @@ Alexandre
 
 ## Analysis
 
-### Hyperparameter Search Space and Epoch Budget
+### Hyperparameter Search
 Hannah
 
 ### Grid Search Results and Selected Neural Network
 Hannah
 
-### Four-Fold Cross-Validation Results and Training Convergence
+### Four-Fold Cross-Validation
 Hannah
 
 ### One-Factor-at-a-Time Baseline
@@ -69,5 +69,5 @@ Ziad
 ### Polynomial Regression Degree Selection and Results
 Alexandre
 
-### Neural Network vs. Polynomial Regression: Prediction Error and Training Time
+### Neural Network vs. Polynomial Regression
 Alexandre
