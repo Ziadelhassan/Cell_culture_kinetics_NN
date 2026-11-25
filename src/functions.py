@@ -7,6 +7,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from itertools import count
 from math import prod
+
+from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import train_test_split
 from sklearn.model_selection import ParameterGrid
 from .classes import FullyConnectedNeuralNetwork
@@ -274,3 +276,9 @@ def print_comparison(parameter, results, values, baseline_value, targets):
     print(f"\n{parameter} | {n_folds_one_factor}-fold mean NRMSE ± SD")
     print(table.to_string())
 
+def make_target_scorer(col_idx):
+    def scorer(estimator, X, y):
+        y_true = np.asarray(y)[:, col_idx]
+        y_pred = np.asarray(estimator.predict(X))[:, col_idx]
+        return -np.sqrt(mean_squared_error(y_true, y_pred))  # Negative RMSE to match sklearn convention
+    return scorer
