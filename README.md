@@ -4,11 +4,11 @@ Using seven critical environmental and metabolic inputs—temperature, pH, viabl
 Testing different experimental conditions is a huge investment of time and resources in biochemical processes. This program allows engineers to optimize the production through simulation, only using computational power, and minimizing costs.
 
 ## Highlights
-• Engineered a multi-output fully connected neural network (FCNN) to simultaneously predict specific cell growth, death, and recombinant protein production rates from seven bioprocess variables.
-• Preprocessed multi-scale experimental bioreactor data through train-validation-test splitting and feature normalization to prevent data leakage and stabilize gradient descent.
-• Optimized network architecture and training hyperparameters—including hidden layers, activation functions, learning rate, batch size, and weight decay—to capture complex, nonlinear cellular kinetics without overfitting.
-• Evaluated model generalization on unseen test data using statistical error metrics and parity plots to validate predictive accuracy across varying culture conditions.
-• Compared the FCNN model performance with an optimized polynomial regression model to demonstrate the superior ability of more complex models to fit high dimensional non-linear bioprocesses.
+* Engineered a multi-output fully connected neural network (FCNN) to simultaneously predict specific cell growth, death, and recombinant protein production rates from seven bioprocess variables.
+* Preprocessed multi-scale experimental bioreactor data through train-validation-test splitting and feature normalization to prevent data leakage and stabilize gradient descent.
+* Optimized network architecture and training hyperparameters—including hidden layers, activation functions, learning rate, batch size, and weight decay—to capture complex, nonlinear cellular kinetics without overfitting.
+* Evaluated model generalization on unseen test data using statistical error metrics and parity plots to validate predictive accuracy across varying culture conditions.
+* Compared the FCNN model performance with an optimized polynomial regression model to demonstrate the superior ability of more complex models to fit high dimensional non-linear bioprocesses.
 
 ## Environment
 * Python 3.14.7
@@ -79,7 +79,7 @@ Ziad
 Ziad
 
 ### Polynomial Regression Degree Selection
-To establish a classical baseline, polynomial regression models of degrees 1 through 8 were evaluated using 4-fold cross-validation (12_table_poly_summary.csv and figure_02_validation_curve_poly.png).
+To establish a classical baseline, polynomial regression models of degrees 1 through 8 were evaluated using 4-fold cross-validation.
 The plots and table below show the performance and evaluation metrics of the polynomial model at different degrees.
 
 ![Polynomial Regression Validation Curves](figures/figure_02_validation_curve_poly.png)
@@ -95,9 +95,9 @@ The plots and table below show the performance and evaluation metrics of the pol
 | 7 | $0.9728 \pm 0.01168$ | $0.02986 \pm 0.0003599$ | $0.003832 \pm 6.271 \times 10^{-5}$ | $2.885 \pm 0.03489$ |
 | 8 | $1.434 \pm 0.04146$ | $0.04541 \pm 0.0005489$ | $0.005801 \pm 0.0002585$ | $4.252 \pm 0.1240$ |
 
-At degree 1, elevated training and validation RMSEs (overall \(1.328 \pm 0.03251\)) confirm that linear models underfit cellular kinetics.
-Validation error decreases steadily up to degree 5, which achieves the lowest overall RMSE of \(0.8605 \pm 0.007817\), with target RMSEs of \(0.02663 \pm 0.0002344\) \(d^{-1}\) for Specific Growth Rate, \(0.003294 \pm 2.976 \times 10^{-5}\) \(d^{-1}\) for Specific Death Rate, and \(2.552 \pm 0.02333\) \(pg \cdot cell^{-1} \cdot d^{-1}\) for Specific Production Rate.
-Beyond degree 5, training error keeps dropping while validation RMSE spikes sharply to \(1.434 \pm 0.04146\) at degree 8 as the expanded polynomial terms overfit experimental noise. Thus, degree 5 was selected as optimal.
+At degree 1, elevated training and validation RMSEs (overall 1.328 ± 0.03251) confirm that linear models underfit cellular kinetics.
+Validation error decreases steadily up to degree 5, which achieves the lowest overall RMSE of 0.8605 ± 0.007817, with target RMSEs of 0.02663 ± 0.0002344 d⁻¹ for Specific Growth Rate, 0.003294 ± 2.976 × 10⁻⁵ d⁻¹ for Specific Death Rate, and 2.552 ± 0.02333 pg cell⁻¹ d⁻¹ for Specific Production Rate.
+Beyond degree 5, training error keeps dropping while validation RMSE spikes sharply to 1.434 ± 0.04146 at degree 8 as the expanded polynomial terms overfit experimental noise. Thus, degree 5 was selected as optimal.
 
 ### Neural Network vs. Polynomial Regression
 Comparing the 4-fold cross-validation results of the optimized FCNN and the degree-5 polynomial model reveals distinct trade-offs in target accuracy and runtime:
@@ -107,8 +107,8 @@ Comparing the 4-fold cross-validation results of the optimized FCNN and the degr
 | **Optimized FCNN** | $0.02709 \pm 0.0002669$ | **$0.003287 \pm 2.612 \times 10^{-5}$** | **$2.486 \pm 0.01694$** | Minutes |
 | **Polynomial (Degree 5)** | **$0.02663 \pm 0.0002344$** | $0.003294 \pm 2.976 \times 10^{-5}$ | $2.552 \pm 0.02333$ | Minutes |
 
-Both models achieve nearly identical accuracy on Specific Death Rate (\(0.003287\) vs. \(0.003294\) \(d^{-1}\)), while the degree-5 polynomial slightly outperforms on Specific Growth Rate (\(0.02663\) vs. \(0.02709\) \(d^{-1}\)).
-However, the FCNN reduces Specific Production Rate error by ~2.6% (\(2.486\) vs. \(2.552\) \(pg \cdot cell^{-1} \cdot d^{-1}\)) with lower fold-to-fold variance, demonstrating superior capacity to capture nonlinear metabolic saturation effects.
+Both models achieve nearly identical accuracy on Specific Death Rate (0.003287 vs. 0.003294 d⁻¹), while the degree-5 polynomial slightly outperforms on Specific Growth Rate (0.02663 vs. 0.02709 d⁻¹).
+However, the FCNN reduces Specific Production Rate error by ~2.6% (2.486 vs. 2.552 pg cell⁻¹ d⁻¹) with lower fold-to-fold variance, demonstrating superior capacity to capture nonlinear metabolic saturation effects.
 Overall, despite the similar results, the FCNN model was slightly better with a lower RMSE across 2 of the 3 targets and with smaller standard deviations as well.
 Computationally, fitting both models completed in a few minutes with the selected hyperparameters.
 In certain cases, the FCNN hyperparameters, such as the number of epochs, can easily be increased to better model the process and capture subtle patterns that the polynomial model would fail to detect.
