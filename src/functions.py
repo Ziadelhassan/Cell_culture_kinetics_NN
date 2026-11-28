@@ -5,16 +5,21 @@ import sys
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MultipleLocator
 from itertools import count
 from math import prod
 
 from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import train_test_split
 from sklearn.model_selection import ParameterGrid
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler, PolynomialFeatures
 from .classes import FullyConnectedNeuralNetwork
 from sklearn.model_selection import KFold
 from .constants import (Dataset_Path,Random_Seed,Test_Size,Tables_Path,Param_Grid,EPOCHS,n_Folds_Optimal,n_folds_one_factor,Valid_Frac,
-    Figures_Path, Figure_width, Figure_height, Fontsize_xy_label, Fontsize_ticks, Fontsize_legend, Fontsize_title,)
+    Figures_Path, Figure_width, Figure_height, Fontsize_xy_label, Fontsize_ticks, Fontsize_legend, Fontsize_title,poly_max_degree)
 
 
 def progress_bar(c_iter, n_iters, n_updates=1000, length_bar=20):
@@ -33,8 +38,10 @@ def make_fit_progress():
     # Three alternative activations and four alternatives per other parameter.
     n_alternatives = 3 + 4 * 4
     n_three_fold_fits = n_folds_one_factor * (1 + n_alternatives)
+    # Polynomial model comparison
+    n_poly_fits = poly_max_degree * n_Folds_Optimal + 1
 
-    total_fits = n_grid_fits + n_Folds_Optimal + n_three_fold_fits
+    total_fits = n_grid_fits + n_Folds_Optimal + n_three_fold_fits + n_poly_fits
     fit_counter = count(start=1)
 
     def report_fit():
@@ -282,3 +289,105 @@ def make_target_scorer(col_idx):
         y_pred = np.asarray(estimator.predict(X))[:, col_idx]
         return -np.sqrt(mean_squared_error(y_true, y_pred))  # Negative RMSE to match sklearn convention
     return scorer
+
+def run_polynomial_grid_search(x_train, y_train, targets, n_splits, max_degree=poly_max_degree, on_fit_complete=None):
+    # Run cross-validated grid search across polynomial degrees and update progress.
+    model = make_pipeline(
+        StandardScaler(),
+        PolynomialFeatures(include_bias=False),
+        LinearRegression(),
+    )
+
+    param_grid = {"polynomialfeatures__degree": list(range(1, max_degree + 1))}
+
+    scoring = {"overall": "neg_root_mean_squared_error"}
+    for i, name in enumerate(targets):
+        scoring[name] = make_target_scorer(i)
+
+    last_idx = len(targets) - 1
+    last_scorer = make_target_scorer(last_idx)
+    eval_count = 0
+
+    def tracked_last_scorer(estimator, X, y):
+        nonlocal eval_count
+        eval_count += 1
+        if on_fit_complete is not None and eval_count % 2 == 0:
+            on_fit_complete()
+        return last_scorer(estimator, X, y)
+
+    scoring[targets[last_idx]] = tracked_last_scorer
+
+    model_gscv = GridSearchCV(
+        model,
+        param_grid=param_grid,
+        cv=n_splits,
+        scoring=scoring,
+        refit="overall",
+        return_train_score=True,
+    )
+    model_gscv.fit(x_train, y_train)
+
+    if on_fit_complete is not None:
+        on_fit_complete()
+
+    df_poly = pd.DataFrame(model_gscv.cv_results_)
+
+    metric_names = ["overall"] + list(targets)
+    summary_cols = ["param_polynomialfeatures__degree"]
+    for name in metric_names:
+        summary_cols.extend([f"mean_test_{name}", f"std_test_{name}"])
+
+    df_summary = df_poly.loc[:, summary_cols].copy()
+    mean_cols = [f"mean_test_{name}" for name in metric_names]
+    df_summary[mean_cols] = -df_summary[mean_cols]
+
+    return df_poly, df_summary
+
+
+def plot_poly_validation_curves(df_poly, targets, filename, plot_n=poly_max_degree+1):
+    # Plot training and validation RMSE across polynomial degrees
+    colors = ["tab:blue", "tab:orange", "tab:green", "tab:red"]
+    degrees = df_poly.loc[:, "param_polynomialfeatures__degree"].to_numpy()
+
+    fig, axes = plt.subplots(
+        nrows=2, ncols=2,
+        figsize=(Figure_width, Figure_height),
+        dpi=200,
+        layout="constrained",
+    )
+    axes = axes.flatten()
+
+    series_to_plot = ["overall"] + list(targets)
+
+    for idx, name in enumerate(series_to_plot):
+        ax = axes[idx]
+        rmse_train = -df_poly.loc[:, f"mean_train_{name}"].to_numpy()
+        rmse_valid = -df_poly.loc[:, f"mean_test_{name}"].to_numpy()
+        color = colors[idx % len(colors)]
+
+        if name == "overall":
+            title = "Overall (Combined)"
+            ylabel = "RMSE"
+        elif "[" in str(name):
+            title, unit = str(name).split("[", 1)
+            title = title.strip()
+            ylabel = f"RMSE [{unit}"
+        else:
+            title = str(name)
+            ylabel = "RMSE"
+
+        ax.plot(degrees[:plot_n], rmse_train[:plot_n], label="Train", color=color, linestyle="-", marker="o", markersize=4)
+        ax.plot(degrees[:plot_n], rmse_valid[:plot_n], label="Valid", color=color, linestyle="--", marker="s", markersize=4)
+
+        ax.set_title(title, fontsize=Fontsize_title, fontweight="bold")
+        ax.set_xlabel("Polynomial Degree", fontsize=Fontsize_xy_label)
+        ax.set_ylabel(ylabel, fontsize=Fontsize_xy_label)
+        ax.tick_params(axis="both", which="major", labelsize=Fontsize_ticks)
+        ax.xaxis.set_major_locator(MultipleLocator(1))
+        ax.set_ylim(bottom=0)
+        ax.grid(True, linestyle=":", alpha=0.5)
+        ax.legend(loc="best", fontsize=Fontsize_legend)
+
+    os.makedirs(Figures_Path, exist_ok=True)
+    fig.savefig(os.path.join(Figures_Path, filename))
+    plt.close(fig)

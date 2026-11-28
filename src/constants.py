@@ -32,3 +32,6 @@ Fontsize_ticks = 10
 Fontsize_legend = 9
 Fontsize_title = 11
 
+# Polynomial model hyperparameter
+poly_max_degree = 8
+
