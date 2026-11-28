@@ -1,16 +1,16 @@
 hidden_layers,target,RMSE_mean,RMSE_std,NRMSE_mean,NRMSE_std
-"(8,)",Specific Death Rate [d^-1],0.003686,0.0002463,0.3259,0.02911
-"(8,)",Specific Growth Rate [d^-1],0.03338,0.001074,0.5034,0.0223
-"(8,)",Specific Production Rate [pg cell^-1 d^-1],2.979,0.07212,0.5614,0.00913
-"(16, 8)",Specific Death Rate [d^-1],0.003329,8.182e-06,0.2942,0.01477
-"(16, 8)",Specific Growth Rate [d^-1],0.02893,0.0005634,0.4362,0.007024
-"(16, 8)",Specific Production Rate [pg cell^-1 d^-1],2.58,0.09002,0.4863,0.01853
-"(32, 16, 8)",Specific Death Rate [d^-1],0.003314,5.441e-05,0.293,0.01891
-"(32, 16, 8)",Specific Growth Rate [d^-1],0.02703,7.52e-05,0.4076,0.007944
-"(32, 16, 8)",Specific Production Rate [pg cell^-1 d^-1],2.496,0.01288,0.4705,0.002542
-"(64, 32, 16)",Specific Death Rate [d^-1],0.003299,1.078e-05,0.2916,0.01496
-"(64, 32, 16)",Specific Growth Rate [d^-1],0.02662,0.000353,0.4015,0.01237
-"(64, 32, 16)",Specific Production Rate [pg cell^-1 d^-1],2.471,0.006101,0.4657,0.005265
-"(128, 64, 32)",Specific Death Rate [d^-1],0.003331,4.888e-05,0.2945,0.01839
-"(128, 64, 32)",Specific Growth Rate [d^-1],0.02659,0.0001751,0.4009,0.009144
-"(128, 64, 32)",Specific Production Rate [pg cell^-1 d^-1],2.487,0.01006,0.4688,0.00579
+"(8,)",Specific Death Rate [d^-1],0.003847,0.0002988,0.3395,0.02253
+"(8,)",Specific Growth Rate [d^-1],0.03339,0.0008441,0.5035,0.02004
+"(8,)",Specific Production Rate [pg cell^-1 d^-1],2.97,0.07566,0.5596,0.01019
+"(16, 8)",Specific Death Rate [d^-1],0.003426,0.0001372,0.3024,0.003239
+"(16, 8)",Specific Growth Rate [d^-1],0.02871,0.0006426,0.433,0.01197
+"(16, 8)",Specific Production Rate [pg cell^-1 d^-1],2.564,0.06753,0.4832,0.01482
+"(32, 16, 8)",Specific Death Rate [d^-1],0.003326,2.856e-05,0.294,0.01564
+"(32, 16, 8)",Specific Growth Rate [d^-1],0.02733,8.976e-05,0.4121,0.007756
+"(32, 16, 8)",Specific Production Rate [pg cell^-1 d^-1],2.495,0.01605,0.4702,0.002862
+"(64, 32, 16)",Specific Death Rate [d^-1],0.003274,3.995e-05,0.2894,0.01723
+"(64, 32, 16)",Specific Growth Rate [d^-1],0.02671,0.0003011,0.4028,0.01133
+"(64, 32, 16)",Specific Production Rate [pg cell^-1 d^-1],2.474,0.01337,0.4663,0.002865
+"(128, 64, 32)",Specific Death Rate [d^-1],0.003319,1.654e-05,0.2933,0.01369
+"(128, 64, 32)",Specific Growth Rate [d^-1],0.02637,0.0001525,0.3977,0.009314
+"(128, 64, 32)",Specific Production Rate [pg cell^-1 d^-1],2.466,0.01743,0.4648,0.001499

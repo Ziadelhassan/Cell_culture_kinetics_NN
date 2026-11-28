@@ -110,6 +110,6 @@ Comparing the 4-fold cross-validation results of the optimized FCNN and the degr
 Both models achieve nearly identical accuracy on Specific Death Rate (0.003287 d⁻¹ vs. 0.003294 d⁻¹), while the degree-5 polynomial slightly outperforms on Specific Growth Rate (0.02663 d⁻¹ vs. 0.02709 d⁻¹).
 However, the FCNN reduces Specific Production Rate error by ~2.6% (2.486 pg cell⁻¹ d⁻¹ vs. 2.552 pg cell⁻¹ d⁻¹) with lower fold-to-fold variance, demonstrating superior capacity to capture nonlinear metabolic saturation effects.
 Overall, despite the similar results, the FCNN model was slightly better with a lower RMSE across 2 of the 3 targets and with smaller standard deviations as well.
-Computationally, fitting both models completed in a few minutes with the selected hyperparameters.
+Computationally, fitting both models completed in minutes with the selected hyperparameters.
 In certain cases, the FCNN hyperparameters, such as the number of epochs, can easily be increased to better model the process and capture subtle patterns that the polynomial model would fail to detect.
-This will also extend the model's training time, but makes the FCNN the preferable model when training speed isn't the most important factor and high accuracy is paramount. 
+This will also extend the model's training time, but makes the FCNN the preferable model when training speed isn't the most important factor and high accuracy is paramount or when the process becomes more complex.
