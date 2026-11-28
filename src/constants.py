@@ -3,7 +3,7 @@ Random_Seed=0
 
 #model settings
 Test_Size=0.2
-EPOCHS = 30
+EPOCHS= 400
 Valid_Frac=0.1
 
 #cross validation settings
@@ -31,4 +31,3 @@ Fontsize_xy_label = 12
 Fontsize_ticks = 10
 Fontsize_legend = 9
 Fontsize_title = 11
-
