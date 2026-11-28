@@ -3,7 +3,7 @@ Random_Seed=0
 
 #model settings
 Test_Size=0.2
-EPOCHS= 20
+EPOCHS = 30
 Valid_Frac=0.1
 
 #cross validation settings
