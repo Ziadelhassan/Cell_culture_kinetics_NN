@@ -31,11 +31,10 @@ def make_fit_progress():
     n_grid_fits = prod(len(values) for values in Param_Grid.values())
 
     # Three alternative activations and four alternatives per other parameter.
-    #one factor at a time has 3 alternatives
     n_alternatives = 3 + 4 * 4
     n_three_fold_fits = n_folds_one_factor * (1 + n_alternatives)
 
-    total_fits = n_grid_fits + n_Folds_Optimal + n_three_fold_fits+ 4+1
+    total_fits = n_grid_fits + n_Folds_Optimal + n_three_fold_fits+ 4
     fit_counter = count(start=1)
 
     def report_fit():

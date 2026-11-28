@@ -1,7 +1,0 @@
-model,target,RMSE,NRMSE
-Neural Network,Specific Growth Rate [d^-1],0.02554677852125016,0.3812952018097039
-Neural Network,Specific Death Rate [d^-1],0.0032203076194755546,0.2683589682896295
-Neural Network,Specific Production Rate [pg cell^-1 d^-1],2.45864513625961,0.4604204375017996
-Polynomial Regression,Specific Growth Rate [d^-1],0.026608872481594582,0.3971473504715609
-Polynomial Regression,Specific Death Rate [d^-1],0.0032832102827632876,0.27360085689694064
-Polynomial Regression,Specific Production Rate [pg cell^-1 d^-1],2.578213630664903,0.4828115413230155

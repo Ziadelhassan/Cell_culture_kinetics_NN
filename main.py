@@ -8,11 +8,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler, PolynomialFeatures
 import pandas as pd
 import src.functions as sf
-from src.constants import EPOCHS, Param_Grid, n_Folds_Optimal, n_folds_one_factor, Random_Seed, Valid_Frac
-import random
-import numpy as np
-import torch
-from src.classes import FullyConnectedNeuralNetwork
+from src.constants import EPOCHS, Param_Grid, n_Folds_Optimal, n_folds_one_factor, Random_Seed
+
 
 report_fit = sf.make_fit_progress()
 
@@ -83,17 +80,6 @@ for table_number, (parameter, values) in enumerate(comparisons.items(), start=6)
     sf.save_results(df_comparison, filename, float_format="%.4g")
     sf.print_comparison(parameter, df_comparison, values, baseline_value, targets)
 
-#test the combined one factor at a time configuration using 4 fold cv
-combined_params=optimal_params.copy()
-combined_params["learning_rate"]=0.03
-combined_params["batch_size"]=512
-print("\nRunning four fold CV for the combined one factor at a time configuration...")
-df_combined_folds, df_combined_summary, df_combined_losses = sf.run_cross_validation(x_train, y_train, targets, combined_params, n_splits=4,epochs=EPOCHS,verbose=False,on_fit_complete=report_fit,)
-sf.save_results(df_combined_folds, "13_table_combined_ofat_4_fold_metrics.csv")
-sf.save_results(df_combined_summary, "14_table_combined_ofat_4_fold_summary.csv")
-sf.save_results(df_combined_losses, "15_table_combined_ofat_4_fold_losses.csv")
-print("\nCombined OFAT four-fold summary")
-print(df_combined_summary.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
 
 # Polynomial model pipeline
 model = make_pipeline(
@@ -213,23 +199,3 @@ os.makedirs(sf.Figures_Path, exist_ok=True)
 fig.savefig(os.path.join(sf.Figures_Path, "figure_02_validation_curve_poly.png"))
 plt.close(fig)
 
-#evaluate untouched test set
-print("\nRunning final test-set evaluation...")
-random.seed(Random_Seed)
-np.random.seed(Random_Seed)
-torch.manual_seed(Random_Seed)
-#Train the selected neural network using all dev data
-final_nn = FullyConnectedNeuralNetwork(epochs=EPOCHS,valid_frac=Valid_Frac,random_state=Random_Seed,**optimal_params)
-final_nn.fit(x_train, y_train)
-y_pred_nn=final_nn.predict(x_test)
-nn_test_metrics=pd.DataFrame(sf.calculate_metrics(y_test, y_pred_nn, targets))
-nn_test_metrics.insert(0, "model", "Neural Network")
-y_pred_poly = model_gscv.best_estimator_.predict(x_test)
-poly_test_metrics = pd.DataFrame(sf.calculate_metrics(y_test, y_pred_poly, targets))
-poly_test_metrics.insert(0, "model", "Polynomial Regression")
-
-#results:
-df_test_comparison = pd.concat([nn_test_metrics, poly_test_metrics],ignore_index=True)
-sf.save_results(df_test_comparison, "16_table_final_test_comparison.csv")
-print("\nFinal holdout test set comparison")
-print(df_test_comparison.to_string(index=False, float_format="%.4g"))
