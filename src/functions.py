@@ -7,7 +7,6 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from itertools import count
 from math import prod
-
 from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import train_test_split
 from sklearn.model_selection import ParameterGrid
@@ -15,7 +14,6 @@ from .classes import FullyConnectedNeuralNetwork
 from sklearn.model_selection import KFold
 from .constants import (Dataset_Path,Random_Seed,Test_Size,Tables_Path,Param_Grid,EPOCHS,n_Folds_Optimal,n_folds_one_factor,Valid_Frac,
     Figures_Path, Figure_width, Figure_height, Fontsize_xy_label, Fontsize_ticks, Fontsize_legend, Fontsize_title,)
-
 
 def progress_bar(c_iter, n_iters, n_updates=1000, length_bar=20):
     update_every = max(1, round(n_iters / n_updates))
@@ -25,7 +23,6 @@ def progress_bar(c_iter, n_iters, n_updates=1000, length_bar=20):
         length_void = length_bar - length_fill
         sys.stdout.write(f"\r{progress:6.0%} [" + length_fill * "=" + length_void * " " + "]")
         sys.stdout.flush()
-
 
 def make_fit_progress():
     n_grid_fits = prod(len(values) for values in Param_Grid.values())
@@ -41,8 +38,6 @@ def make_fit_progress():
         progress_bar(next(fit_counter), total_fits)
 
     return report_fit
-
-
 
 def load_dataset():
     df=pd.read_csv(Dataset_Path)
@@ -71,13 +66,11 @@ def calculate_metrics(y_actual, y_pred, targets):
 
     return records
 
-
 def save_results(df, filename, float_format=None):
     os.makedirs(Tables_Path, exist_ok=True)
     filepath = os.path.join(Tables_Path, filename)
     df.to_csv(filepath, index=False, float_format=float_format)
     return filepath
-
 
 def run_grid_search(x_train, y_train, x_test, y_test, targets,
                     param_grid=Param_Grid, epochs=EPOCHS, on_fit_complete=None):
@@ -117,7 +110,6 @@ def run_grid_search(x_train, y_train, x_test, y_test, targets,
     print()
     return df_export
 
-
 def get_optimal_hyperparameters(df_grid):
     df_summary = df_grid.groupby(list(Param_Grid.keys()), as_index=False)["NRMSE"].mean()
 
@@ -137,14 +129,12 @@ def get_optimal_hyperparameters(df_grid):
             break
     return optimal_params, df_summary
 
-
 def run_cross_validation(
     x, y, targets, hyperparameters,
     n_splits=n_Folds_Optimal,
     epochs=EPOCHS,
     verbose=True,
-    on_fit_complete=None,
-):
+    on_fit_complete=None,):
     kfold = KFold(n_splits=n_splits, shuffle=True, random_state=Random_Seed)
 
     fold_records = []
@@ -214,9 +204,8 @@ def plot_cv_losses(df_losses):
         ax[row, col].legend(fontsize=Fontsize_legend)
 
     os.makedirs("figures", exist_ok=True)
-    fig.savefig(os.path.join("figures", "figure_4_fold_convergence.png"))
+    fig.savefig(os.path.join("figures", "figure_01_fold_convergence.png"))
     plt.close(fig)
-
 
 def comparison_values(optimal_params):
     # Ordered lists with enough values on each side of the grid-search options.
@@ -241,7 +230,6 @@ def comparison_values(optimal_params):
 
     return comparisons
 
-
 def print_comparison(parameter, results, values, baseline_value, targets):
     target_labels = {
         target: target.split(" [", 1)[0].removeprefix("Specific ")
@@ -252,24 +240,19 @@ def print_comparison(parameter, results, values, baseline_value, targets):
         target=results["target"].map(target_labels),
         NRMSE=results["NRMSE_mean"].map("{:.4f}".format)
         + " ± "
-        + results["NRMSE_std"].map("{:.4f}".format),
-    )
+        + results["NRMSE_std"].map("{:.4f}".format),)
 
     table = display.pivot(
-        index=parameter, columns="target", values="NRMSE",
-    ).reindex(
+        index=parameter, columns="target", values="NRMSE",).reindex(
         index=[str(value) for value in values],
-        columns=list(target_labels.values()),
-    )
+        columns=list(target_labels.values()),)
 
     overall_mean = results.groupby(parameter)["NRMSE_mean"].mean()
     table["Overall mean NRMSE"] = overall_mean.reindex(table.index).map(
         "{:.4f}".format)
 
-    table.index = [
-        f"{value} (baseline)" if value == str(baseline_value) else value
-        for value in table.index
-    ]
+    table.index = [ f"{value} (baseline)" if value == str(baseline_value) else value
+                  for value in table.index]
     table.index.name = parameter
     table.columns.name = None
 
@@ -282,3 +265,37 @@ def make_target_scorer(col_idx):
         y_pred = np.asarray(estimator.predict(X))[:, col_idx]
         return -np.sqrt(mean_squared_error(y_true, y_pred))  # Negative RMSE to match sklearn convention
     return scorer
+
+def run_one_factor_comparisons(
+    x_train,y_train,targets,optimal_params,
+    df_baseline,*,n_splits,epochs,on_fit_complete=None,):
+
+    comparisons = comparison_values(optimal_params)
+    for table_number, (parameter, values) in enumerate(comparisons.items(), start=6):
+        baseline_value = optimal_params[parameter]
+        results = []
+
+        print(f"\nComparing {parameter}...", flush=True)
+        for value in values:
+            if value == baseline_value:
+                summary = df_baseline
+            else:
+                params = optimal_params.copy()
+                params[parameter] = value
+                _, summary, _ = run_cross_validation(
+                    x_train,
+                    y_train,
+                    targets,
+                    params,
+                    n_splits=n_splits,
+                    epochs=epochs,
+                    verbose=False,
+                    on_fit_complete=on_fit_complete,)
+            results.append(summary.assign(**{parameter: str(value)}))
+
+        df_comparison = pd.concat(results, ignore_index=True)
+        df_comparison.insert(0, parameter, df_comparison.pop(parameter))
+
+        filename = f"{table_number:02d}_table_{parameter}_3_fold.csv"
+        save_results(df_comparison, filename, float_format="%.4g")
+        print_comparison(parameter, df_comparison, values, baseline_value, targets)

@@ -1,5 +1,4 @@
 import os
-
 from sklearn.model_selection import GridSearchCV
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
@@ -10,24 +9,24 @@ import pandas as pd
 import src.functions as sf
 from src.constants import EPOCHS, Param_Grid, n_Folds_Optimal, n_folds_one_factor
 
+# 1. Load and split the dataset
 report_fit = sf.make_fit_progress()
-
-# Load and split the dataset.
 x, y, _, targets = sf.load_dataset()
 x_train, x_test, y_train, y_test = sf.split_dataset(x, y)
 
-# Rank the grid-search configurations on the tuning holdout.
+# 2. Select hyperparameters using the tuning holdout
 df_grid = sf.run_grid_search(
     x_train, y_train, x_test, y_test, targets,
     epochs=EPOCHS,
     on_fit_complete=report_fit,)
 optimal_params, df_grid_summary = sf.get_optimal_hyperparameters(df_grid)
+
 print("\nTop five grid-search configurations")
 print(df_grid_summary.head(5).to_string(index=False))
 print("\nOptimal hyperparameters")
 print(optimal_params)
 
-# Evaluate the winning configuration with four-fold cross-validation.
+# 3. Evaluate the selected configuration with four-fold cross-validation
 print("\nRunning four-fold cross-validation...")
 df_folds, df_cv_summary, df_losses = sf.run_cross_validation(
     x_train, y_train, targets, optimal_params,
@@ -44,7 +43,8 @@ sf.plot_cv_losses(df_losses)
 print("\nFour-fold summary")
 print(df_cv_summary.to_string(index=False, float_format=lambda value: f"{value:.4g}"))
 
-# Run the three-fold baseline once and reuse it in each comparison.
+# 4. Run the one-factor-at-a-time comparisons
+# Evaluate the three-fold baseline once and reuse it in each comparison.
 print("\nRunning the three-fold baseline...")
 _, df_baseline, _ = sf.run_cross_validation(
     x_train, y_train, targets, optimal_params,
@@ -54,45 +54,15 @@ _, df_baseline, _ = sf.run_cross_validation(
     on_fit_complete=report_fit,)
 sf.save_results(df_baseline, "05_table_3_fold_baseline.csv", float_format="%.4g")
 
-# Change one hyperparameter at a time.
-comparisons = sf.comparison_values(optimal_params)
+sf.run_one_factor_comparisons(
+    x_train, y_train,targets,optimal_params,df_baseline,
+    n_splits=n_folds_one_factor,epochs=EPOCHS,on_fit_complete=report_fit,)
 
-for table_number, (parameter, values) in enumerate(comparisons.items(), start=6):
-    baseline_value = optimal_params[parameter]
-    results = []
-
-    print(f"\nComparing {parameter}...", flush=True)
-
-    for value in values:
-        if value == baseline_value:
-            summary = df_baseline
-        else:
-            params = optimal_params.copy()
-            params[parameter] = value
-
-            _, summary, _ = sf.run_cross_validation(
-                x_train, y_train, targets, params,
-                n_splits=n_folds_one_factor,
-                epochs=EPOCHS,
-                verbose=False,
-                on_fit_complete=report_fit,
-            )
-
-        results.append(summary.assign(**{parameter: str(value)}))
-
-    df_comparison = pd.concat(results, ignore_index=True)
-    df_comparison.insert(0, parameter, df_comparison.pop(parameter))
-
-    filename = f"{table_number:02d}_table_{parameter}_3_fold.csv"
-    sf.save_results(df_comparison, filename, float_format="%.4g")
-    sf.print_comparison(parameter, df_comparison, values, baseline_value, targets)
-
-# Polynomial model pipeline
+# 5. Compare with polynomial regression
 model = make_pipeline(
     StandardScaler(),
     PolynomialFeatures(include_bias=False),
-    LinearRegression()
-)
+    LinearRegression())
 
 # Set to test degree 1 to 8
 param_grid = dict(polynomialfeatures__degree=[i for i in range(1, 9)])
@@ -108,8 +78,7 @@ model_gscv = GridSearchCV(
     cv=4,
     scoring=scoring,
     refit="overall",  # Picks the best degree based on the overall average RMSE
-    return_train_score=True
-)
+    return_train_score=True)
 
 model_gscv.fit(x_train, y_train)
 df_poly = pd.DataFrame(model_gscv.cv_results_)
@@ -186,5 +155,5 @@ for idx, name in enumerate(series_to_plot):
     ax.set_ylim(bottom=0)
     ax.grid(True, linestyle=":", alpha=0.5)
     ax.legend(loc="best", fontsize=fontsize_legend)
-fig.savefig(os.path.join("figures", "figure_02_validation_curve_poly.png"))
+fig.savefig(os.path.join("figures", "figure_1_validation_curve_poly.png"))
 plt.close(fig)
