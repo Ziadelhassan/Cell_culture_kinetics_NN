@@ -5,21 +5,24 @@ import sys
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from matplotlib.ticker import MultipleLocator
+
 from itertools import count
 from math import prod
+from matplotlib.ticker import MultipleLocator
+
 from sklearn.metrics import mean_squared_error
-from sklearn.model_selection import train_test_split
-from sklearn.model_selection import ParameterGrid
+from sklearn.model_selection import train_test_split, ParameterGrid, KFold, GridSearchCV
+from .classes import FullyConnectedNeuralNetwork
 from sklearn.linear_model import LinearRegression
-from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler, PolynomialFeatures
-from .classes import FullyConnectedNeuralNetwork
-from sklearn.model_selection import KFold
-from .constants import (Dataset_Path,Random_Seed,Test_Size,Tables_Path,Param_Grid,EPOCHS,n_Folds_Optimal,n_folds_one_factor,Valid_Frac,
-    Figures_Path, Figure_width, Figure_height, Fontsize_xy_label, Fontsize_ticks, Fontsize_legend, Fontsize_title,poly_max_degree)
 
+from .constants import (Dataset_Path,Random_Seed,Test_Size,Tables_Path,Param_Grid,EPOCHS,n_Folds_Optimal,n_folds_one_factor,Valid_Frac,
+    Figures_Path, Figure_width, Figure_height, Fontsize_xy_label, Fontsize_ticks, Fontsize_legend, Fontsize_title, poly_max_degree)
+
+# ---------------------------------------------------------
+# Progress bar
+# ---------------------------------------------------------
 def progress_bar(c_iter, n_iters, n_updates=1000, length_bar=20):
     update_every = max(1, round(n_iters / n_updates))
     if c_iter % update_every == 0:
@@ -29,13 +32,15 @@ def progress_bar(c_iter, n_iters, n_updates=1000, length_bar=20):
         sys.stdout.write(f"\r{progress:6.0%} [" + length_fill * "=" + length_void * " " + "]")
         sys.stdout.flush()
 
+
 def make_fit_progress():
     n_grid_fits = prod(len(values) for values in Param_Grid.values())
 
     # Three alternative activations and four alternatives per other parameter.
     n_alternatives = 3 + 4 * 4
     n_three_fold_fits = n_folds_one_factor * (1 + n_alternatives)
-    # Polynomial model comparison
+
+    # Polynomial model: one fit per degree per fold, plus the final refit.
     n_poly_fits = poly_max_degree * n_Folds_Optimal + 1
 
     total_fits = n_grid_fits + n_Folds_Optimal + n_three_fold_fits + n_poly_fits
@@ -46,6 +51,10 @@ def make_fit_progress():
 
     return report_fit
 
+
+# ---------------------------------------------------------
+# Dataset loading and preparation
+# ---------------------------------------------------------
 def load_dataset():
     df=pd.read_csv(Dataset_Path)
     features=df.columns[3:]
@@ -60,12 +69,15 @@ def split_dataset(x, y):
     x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=Test_Size, random_state=Random_Seed)
     return x_train, x_test, y_train, y_test
 
-
+# ---------------------------------------------------------
+# Performance metrics and saving results
+# ---------------------------------------------------------
 def calculate_metrics(y_actual, y_pred, targets):
     # Calculate the interquartile range (IQR)
     iqr = np.quantile(y_actual, q=0.75, axis=0) - np.quantile(y_actual, q=0.25, axis=0)
     records=[]
-    #calc metrics for each target
+
+    #calculate metrics for each target
     for j, target in enumerate(targets):
         rmse = np.sqrt(np.mean((y_actual[:, j] - y_pred[:, j])**2))
         nrmse=rmse/iqr[j]
@@ -73,14 +85,19 @@ def calculate_metrics(y_actual, y_pred, targets):
 
     return records
 
+
 def save_results(df, filename, float_format=None):
     os.makedirs(Tables_Path, exist_ok=True)
     filepath = os.path.join(Tables_Path, filename)
     df.to_csv(filepath, index=False, float_format=float_format)
     return filepath
 
-def run_grid_search(x_train, y_train, x_test, y_test, targets,
-                    param_grid=Param_Grid, epochs=EPOCHS, on_fit_complete=None):
+# ---------------------------------------------------------
+# Neural network grid search
+# ---------------------------------------------------------
+def run_grid_search(x_train, y_train, x_test, y_test, targets,param_grid=Param_Grid, epochs=EPOCHS, on_fit_complete=None):
+    # Split the training data into grid-search training and validation sets.
+    x_search_train, x_search_valid, y_search_train, y_search_valid = train_test_split(x_train, y_train, test_size=0.2, random_state=Random_Seed)
     grid=list(ParameterGrid(param_grid))
     n_iters=len(grid)
     param_keys=list(param_grid.keys())
@@ -96,18 +113,18 @@ def run_grid_search(x_train, y_train, x_test, y_test, targets,
 
         # Create and train model
         model = FullyConnectedNeuralNetwork(epochs=epochs, valid_frac=Valid_Frac, random_state=Random_Seed, **hyperparameters)
-        model.fit(x_train, y_train)
-        y_pred = model.predict(x_test)
+        model.fit(x_search_train, y_search_train)
+        y_pred = model.predict(x_search_valid)
 
-        #Calc performance metrics
-        metrics = calculate_metrics(y_test, y_pred, targets)
+        # Calculate performance metrics.
+        metrics = calculate_metrics(y_search_valid, y_pred, targets)
 
-        #Store results
+        # Store results
         for m in metrics:
             row = {k: hyperparameters[k] for k in param_keys}
             row.update(m)
             records.append(row)
-        #Save results after each combination
+        # Save results after each combination.
         df_export = pd.DataFrame(records)
         save_results(df_export, "01_table_grid_search.csv")
         if on_fit_complete is None:
@@ -116,6 +133,7 @@ def run_grid_search(x_train, y_train, x_test, y_test, targets,
             on_fit_complete()
     print()
     return df_export
+
 
 def get_optimal_hyperparameters(df_grid):
     df_summary = df_grid.groupby(list(Param_Grid.keys()), as_index=False)["NRMSE"].mean()
@@ -136,12 +154,16 @@ def get_optimal_hyperparameters(df_grid):
             break
     return optimal_params, df_summary
 
+# ---------------------------------------------------------
+# Neural network cross-validation
+# ---------------------------------------------------------
 def run_cross_validation(
     x, y, targets, hyperparameters,
     n_splits=n_Folds_Optimal,
     epochs=EPOCHS,
     verbose=True,
-    on_fit_complete=None,):
+    on_fit_complete=None,
+):
     kfold = KFold(n_splits=n_splits, shuffle=True, random_state=Random_Seed)
 
     fold_records = []
@@ -192,7 +214,9 @@ def run_cross_validation(
 
     return df_folds, df_summary, df_losses
 
-
+# ---------------------------------------------------------
+# Cross-validation loss plot
+# ---------------------------------------------------------
 def plot_cv_losses(df_losses):
     fig, ax = plt.subplots(nrows=2, ncols=2, figsize=(Figure_width, Figure_height), dpi=200, layout="constrained")
 
@@ -210,10 +234,14 @@ def plot_cv_losses(df_losses):
         ax[row, col].tick_params(axis="both", which="major", labelsize=Fontsize_ticks)
         ax[row, col].legend(fontsize=Fontsize_legend)
 
-    os.makedirs("figures", exist_ok=True)
-    fig.savefig(os.path.join("figures", "figure_01_fold_convergence.png"))
+    os.makedirs(Figures_Path, exist_ok=True)
+    fig.savefig(os.path.join(Figures_Path, "figure_01_fold_convergence.png"))
     plt.close(fig)
 
+
+# ---------------------------------------------------------
+# One-factor-at-a-time comparisons
+# ---------------------------------------------------------
 def comparison_values(optimal_params):
     # Ordered lists with enough values on each side of the grid-search options.
     candidates = {
@@ -237,6 +265,7 @@ def comparison_values(optimal_params):
 
     return comparisons
 
+
 def print_comparison(parameter, results, values, baseline_value, targets):
     target_labels = {
         target: target.split(" [", 1)[0].removeprefix("Specific ")
@@ -247,69 +276,123 @@ def print_comparison(parameter, results, values, baseline_value, targets):
         target=results["target"].map(target_labels),
         NRMSE=results["NRMSE_mean"].map("{:.4f}".format)
         + " ± "
-        + results["NRMSE_std"].map("{:.4f}".format),)
+        + results["NRMSE_std"].map("{:.4f}".format),
+    )
 
     table = display.pivot(
-        index=parameter, columns="target", values="NRMSE",).reindex(
+        index=parameter, columns="target", values="NRMSE",
+    ).reindex(
         index=[str(value) for value in values],
-        columns=list(target_labels.values()),)
+        columns=list(target_labels.values()),
+    )
 
     overall_mean = results.groupby(parameter)["NRMSE_mean"].mean()
     table["Overall mean NRMSE"] = overall_mean.reindex(table.index).map(
         "{:.4f}".format)
 
-    table.index = [ f"{value} (baseline)" if value == str(baseline_value) else value
-                  for value in table.index]
+    table.index = [
+        f"{value} (baseline)" if value == str(baseline_value) else value
+        for value in table.index
+    ]
     table.index.name = parameter
     table.columns.name = None
 
     print(f"\n{parameter} | {n_folds_one_factor}-fold mean NRMSE ± SD")
     print(table.to_string())
 
+#Runs all one-factor comparisons from main.py.
+def run_one_factor_comparisons(x_train, y_train, targets,optimal_params, df_baseline,*,n_splits,epochs,on_fit_complete=None):
+    comparisons = comparison_values(optimal_params)
+    for table_number, (parameter, values) in enumerate(
+        comparisons.items(),start=6,):
+        baseline_value = optimal_params[parameter]
+        results = []
+        print(f"\nComparing {parameter}...", flush=True)
+
+        for value in values:
+            if value == baseline_value:
+                summary = df_baseline
+            else:
+                params = optimal_params.copy()
+                params[parameter] = value
+                _, summary, _ = run_cross_validation( x_train,y_train,targets,params,n_splits=n_splits,
+                    epochs=epochs,
+                    verbose=False,
+                    on_fit_complete=on_fit_complete,
+                )
+            results.append(summary.assign(**{parameter: str(value)}))
+        df_comparison = pd.concat(results,ignore_index=True,)
+        df_comparison.insert(0,parameter,df_comparison.pop(parameter))
+        filename=(f"{table_number:02d}_table_{parameter}_3_fold.csv")
+
+        save_results( df_comparison, filename, float_format="%.4g")
+        print_comparison(parameter,df_comparison,values,baseline_value,targets)
+
+
+# ---------------------------------------------------------
+# Polynomial regression scoring functions
+# ---------------------------------------------------------
 def make_target_scorer(col_idx):
     def scorer(estimator, X, y):
         y_true = np.asarray(y)[:, col_idx]
         y_pred = np.asarray(estimator.predict(X))[:, col_idx]
-        return -np.sqrt(mean_squared_error(y_true, y_pred))  # Negative RMSE to match sklearn convention
+        rmse=np.sqrt(mean_squared_error(y_true, y_pred))
+        iqr=np.quantile(y_true, 0.75)-np.quantile(y_true,0.25)
+        return -(rmse/iqr)# Negative NRMSE to match sklearn convention
     return scorer
 
-def run_polynomial_grid_search(x_train, y_train, targets, n_splits, max_degree=poly_max_degree, on_fit_complete=None):
-    # Run cross-validated grid search across polynomial degrees and update progress.
-    model = make_pipeline(
-        StandardScaler(),
-        PolynomialFeatures(include_bias=False),
-        LinearRegression(),
-    )
+#Calculates the average NRMSE across all targets.
+def make_overall_nrmse_scorer():
+    def scorer(estimator, X, y):
+        y_true = np.asarray(y)
+        y_pred = np.asarray(estimator.predict(X))
 
+        rmse=np.sqrt(np.mean((y_true-y_pred)**2, axis=0))
+        iqr=np.quantile(y_true,0.75,axis=0)-np.quantile(y_true,0.25,axis=0)
+        nrmse=rmse/iqr
+        return -np.mean(nrmse)
+    return scorer
+
+#Runs polynomial regression grid search from main.py.
+def run_polynomial_grid_search(
+    x_train,
+    y_train,
+    targets,
+    n_splits,
+    max_degree=poly_max_degree,
+    on_fit_complete=None,
+):
+
+    #Create the polynomial regression pipeline.
+    model = make_pipeline(StandardScaler(),PolynomialFeatures(include_bias=False),LinearRegression())
+
+    #Test polynomial degrees from 1 to max_degree.
     param_grid = {"polynomialfeatures__degree": list(range(1, max_degree + 1))}
 
-    scoring = {"overall": "neg_root_mean_squared_error"}
+    #Calculate NRMSE for the overall model and each target.
+    scoring = {"overall": make_overall_nrmse_scorer()}
+
     for i, name in enumerate(targets):
         scoring[name] = make_target_scorer(i)
 
-    last_idx = len(targets) - 1
-    last_scorer = make_target_scorer(last_idx)
-    eval_count = 0
+    #Track progress once per completed CV fold.
+    last_target = list(targets)[-1]
+    last_scorer = scoring[last_target]
 
     def tracked_last_scorer(estimator, X, y):
-        nonlocal eval_count
-        eval_count += 1
-        if on_fit_complete is not None and eval_count % 2 == 0:
+        if on_fit_complete is not None:
             on_fit_complete()
+
         return last_scorer(estimator, X, y)
 
-    scoring[targets[last_idx]] = tracked_last_scorer
+    scoring[last_target] = tracked_last_scorer
 
-    model_gscv = GridSearchCV(
-        model,
-        param_grid=param_grid,
-        cv=n_splits,
-        scoring=scoring,
-        refit="overall",
-        return_train_score=True,
-    )
+    #Use the same shuffled KFold approach as the neural network CV.
+    kfold = KFold( n_splits=n_splits,shuffle=True,random_state=Random_Seed)
+    model_gscv = GridSearchCV(model, param_grid=param_grid,cv=kfold,scoring=scoring,refit="overall",return_train_score=True)
     model_gscv.fit(x_train, y_train)
 
+    #Account for the final refit performed by GridSearchCV.
     if on_fit_complete is not None:
         on_fit_complete()
 
@@ -318,93 +401,88 @@ def run_polynomial_grid_search(x_train, y_train, targets, n_splits, max_degree=p
     metric_names = ["overall"] + list(targets)
     summary_cols = ["param_polynomialfeatures__degree"]
     for name in metric_names:
-        summary_cols.extend([f"mean_test_{name}", f"std_test_{name}"])
+        summary_cols.extend([f"mean_test_{name}",f"std_test_{name}"])
 
     df_summary = df_poly.loc[:, summary_cols].copy()
-    mean_cols = [f"mean_test_{name}" for name in metric_names]
-    df_summary[mean_cols] = -df_summary[mean_cols]
 
+    #Convert negative NRMSE scores back to positive NRMSE.
+    mean_cols = [f"mean_test_{name}"for name in metric_names]
+
+    df_summary[mean_cols] = -df_summary[mean_cols]
     return df_poly, df_summary
 
+#polynomial regression validation plots.
+def plot_poly_validation_curves(
+    df_poly,targets,filename,plot_n=poly_max_degree + 1):
 
-def plot_poly_validation_curves(df_poly, targets, filename, plot_n=poly_max_degree+1):
-    # Plot training and validation RMSE across polynomial degrees
-    colors = ["tab:blue", "tab:orange", "tab:green", "tab:red"]
-    degrees = df_poly.loc[:, "param_polynomialfeatures__degree"].to_numpy()
+    #Plot training and validation NRMSE across polynomial degrees.
+    colors = ["tab:blue","tab:orange","tab:green","tab:red"]
 
+    degrees = df_poly.loc[:,"param_polynomialfeatures__degree"].to_numpy()
     fig, axes = plt.subplots(
-        nrows=2, ncols=2,
+        nrows=2,
+        ncols=2,
         figsize=(Figure_width, Figure_height),
         dpi=200,
         layout="constrained",
     )
     axes = axes.flatten()
-
     series_to_plot = ["overall"] + list(targets)
-
     for idx, name in enumerate(series_to_plot):
         ax = axes[idx]
-        rmse_train = -df_poly.loc[:, f"mean_train_{name}"].to_numpy()
-        rmse_valid = -df_poly.loc[:, f"mean_test_{name}"].to_numpy()
+        rmse_train = -df_poly.loc[:,f"mean_train_{name}"].to_numpy()
+        rmse_valid = -df_poly.loc[:,f"mean_test_{name}"].to_numpy()
         color = colors[idx % len(colors)]
 
         if name == "overall":
             title = "Overall (Combined)"
-            ylabel = "RMSE"
+            ylabel = "NRMSE"
+
         elif "[" in str(name):
             title, unit = str(name).split("[", 1)
             title = title.strip()
-            ylabel = f"RMSE [{unit}"
+            ylabel = f"NRMSE [{unit}"
+
         else:
             title = str(name)
-            ylabel = "RMSE"
+            ylabel = "NRMSE"
 
-        ax.plot(degrees[:plot_n], rmse_train[:plot_n], label="Train", color=color, linestyle="-", marker="o", markersize=4)
-        ax.plot(degrees[:plot_n], rmse_valid[:plot_n], label="Valid", color=color, linestyle="--", marker="s", markersize=4)
+        ax.plot(
+            degrees[:plot_n],
+            rmse_train[:plot_n],
+            label="Train",
+            color=color,
+            linestyle="-",
+            marker="o",
+            markersize=4)
 
-        ax.set_title(title, fontsize=Fontsize_title, fontweight="bold")
-        ax.set_xlabel("Polynomial Degree", fontsize=Fontsize_xy_label)
-        ax.set_ylabel(ylabel, fontsize=Fontsize_xy_label)
-        ax.tick_params(axis="both", which="major", labelsize=Fontsize_ticks)
+        ax.plot(
+            degrees[:plot_n],
+            rmse_valid[:plot_n],
+            label="Valid",
+            color=color,
+            linestyle="--",
+            marker="s",
+            markersize=4)
+
+        ax.set_title(title,fontsize=Fontsize_title,fontweight="bold")
+        ax.set_xlabel("Polynomial Degree",fontsize=Fontsize_xy_label)
+        ax.set_ylabel(ylabel,fontsize=Fontsize_xy_label)
+        ax.tick_params(axis="both",which="major", labelsize=Fontsize_ticks)
         ax.xaxis.set_major_locator(MultipleLocator(1))
+
         ax.set_ylim(bottom=0)
         ax.grid(True, linestyle=":", alpha=0.5)
-        ax.legend(loc="best", fontsize=Fontsize_legend)
+        ax.legend(loc="best",fontsize=Fontsize_legend)
 
     os.makedirs(Figures_Path, exist_ok=True)
     fig.savefig(os.path.join(Figures_Path, filename))
+
     plt.close(fig)
 
-def run_one_factor_comparisons(
-    x_train,y_train,targets,optimal_params,
-    df_baseline,*,n_splits,epochs,on_fit_complete=None,):
 
-    comparisons = comparison_values(optimal_params)
-    for table_number, (parameter, values) in enumerate(comparisons.items(), start=6):
-        baseline_value = optimal_params[parameter]
-        results = []
 
-        print(f"\nComparing {parameter}...", flush=True)
-        for value in values:
-            if value == baseline_value:
-                summary = df_baseline
-            else:
-                params = optimal_params.copy()
-                params[parameter] = value
-                _, summary, _ = run_cross_validation(
-                    x_train,
-                    y_train,
-                    targets,
-                    params,
-                    n_splits=n_splits,
-                    epochs=epochs,
-                    verbose=False,
-                    on_fit_complete=on_fit_complete,)
-            results.append(summary.assign(**{parameter: str(value)}))
 
-        df_comparison = pd.concat(results, ignore_index=True)
-        df_comparison.insert(0, parameter, df_comparison.pop(parameter))
 
-        filename = f"{table_number:02d}_table_{parameter}_3_fold.csv"
-        save_results(df_comparison, filename, float_format="%.4g")
-        print_comparison(parameter, df_comparison, values, baseline_value, targets)
+
+

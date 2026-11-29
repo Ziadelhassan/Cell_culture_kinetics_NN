@@ -3,7 +3,7 @@ Random_Seed=0
 
 #model settings
 Test_Size=0.2
-EPOCHS = 30
+EPOCHS= 200
 Valid_Frac=0.1
 
 #cross validation settings
@@ -34,4 +34,3 @@ Fontsize_title = 11
 
 # Polynomial model hyperparameter
 poly_max_degree = 8
-
