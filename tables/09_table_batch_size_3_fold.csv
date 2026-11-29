@@ -1,16 +1,16 @@
 batch_size,target,RMSE_mean,RMSE_std,NRMSE_mean,NRMSE_std
-64,Specific Death Rate [d^-1],0.003208,3.128e-05,0.2836,0.01665
-64,Specific Growth Rate [d^-1],0.02602,0.0001252,0.3923,0.006217
-64,Specific Production Rate [pg cell^-1 d^-1],2.436,0.01983,0.4591,0.006575
-128,Specific Death Rate [d^-1],0.003202,3.663e-05,0.2831,0.01692
-128,Specific Growth Rate [d^-1],0.02604,0.000408,0.3927,0.00956
-128,Specific Production Rate [pg cell^-1 d^-1],2.427,0.01608,0.4574,0.003606
-256,Specific Death Rate [d^-1],0.003204,2.039e-05,0.2832,0.01564
-256,Specific Growth Rate [d^-1],0.02611,0.0002558,0.3937,0.008283
-256,Specific Production Rate [pg cell^-1 d^-1],2.427,0.01678,0.4574,0.003662
-512,Specific Death Rate [d^-1],0.003201,3.957e-05,0.283,0.01701
-512,Specific Growth Rate [d^-1],0.02602,8.059e-05,0.3924,0.007921
-512,Specific Production Rate [pg cell^-1 d^-1],2.427,0.01381,0.4574,0.005121
-1024,Specific Death Rate [d^-1],0.003212,5.232e-05,0.284,0.01837
-1024,Specific Growth Rate [d^-1],0.02646,0.0003302,0.399,0.006401
-1024,Specific Production Rate [pg cell^-1 d^-1],2.437,0.01593,0.4593,0.003609
+64,Specific Death Rate [d^-1],0.003263,3.016e-05,0.2884,0.01647
+64,Specific Growth Rate [d^-1],0.02631,0.0001119,0.3968,0.007414
+64,Specific Production Rate [pg cell^-1 d^-1],2.442,0.01309,0.4602,0.004744
+128,Specific Death Rate [d^-1],0.00324,4.525e-05,0.2865,0.01791
+128,Specific Growth Rate [d^-1],0.02627,0.0003561,0.3962,0.01212
+128,Specific Production Rate [pg cell^-1 d^-1],2.441,0.01166,0.4601,0.004726
+256,Specific Death Rate [d^-1],0.003229,4.586e-05,0.2855,0.01805
+256,Specific Growth Rate [d^-1],0.02627,0.0001514,0.3962,0.009032
+256,Specific Production Rate [pg cell^-1 d^-1],2.437,0.01297,0.4593,0.003076
+512,Specific Death Rate [d^-1],0.00324,3.293e-05,0.2864,0.01698
+512,Specific Growth Rate [d^-1],0.02639,0.0002018,0.3979,0.01005
+512,Specific Production Rate [pg cell^-1 d^-1],2.438,0.01161,0.4595,0.005015
+1024,Specific Death Rate [d^-1],0.003247,4.384e-05,0.2871,0.01779
+1024,Specific Growth Rate [d^-1],0.02651,0.0001272,0.3998,0.008896
+1024,Specific Production Rate [pg cell^-1 d^-1],2.445,0.0183,0.4608,0.003843

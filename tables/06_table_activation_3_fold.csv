@@ -1,13 +1,13 @@
 activation,target,RMSE_mean,RMSE_std,NRMSE_mean,NRMSE_std
-sigmoid,Specific Death Rate [d^-1],0.003204,2.039e-05,0.2832,0.01564
-sigmoid,Specific Growth Rate [d^-1],0.02611,0.0002558,0.3937,0.008283
-sigmoid,Specific Production Rate [pg cell^-1 d^-1],2.427,0.01678,0.4574,0.003662
-tanh,Specific Death Rate [d^-1],0.003205,2.938e-05,0.2834,0.01651
-tanh,Specific Growth Rate [d^-1],0.02635,0.0001708,0.3973,0.006647
-tanh,Specific Production Rate [pg cell^-1 d^-1],2.45,0.02347,0.4618,0.005566
-relu,Specific Death Rate [d^-1],0.003258,2.301e-05,0.288,0.01611
-relu,Specific Growth Rate [d^-1],0.02727,0.0005645,0.4112,0.009154
-relu,Specific Production Rate [pg cell^-1 d^-1],2.505,0.05094,0.4721,0.0119
-leakyrelu,Specific Death Rate [d^-1],0.003246,4.9e-05,0.287,0.01838
-leakyrelu,Specific Growth Rate [d^-1],0.02716,0.0005634,0.4095,0.004468
-leakyrelu,Specific Production Rate [pg cell^-1 d^-1],2.5,0.04445,0.4712,0.009828
+sigmoid,Specific Death Rate [d^-1],0.003229,4.586e-05,0.2855,0.01805
+sigmoid,Specific Growth Rate [d^-1],0.02627,0.0001514,0.3962,0.009032
+sigmoid,Specific Production Rate [pg cell^-1 d^-1],2.437,0.01297,0.4593,0.003076
+tanh,Specific Death Rate [d^-1],0.003263,4.473e-05,0.2885,0.01806
+tanh,Specific Growth Rate [d^-1],0.02679,0.0002838,0.4041,0.01131
+tanh,Specific Production Rate [pg cell^-1 d^-1],2.457,0.01493,0.463,0.00264
+relu,Specific Death Rate [d^-1],0.003252,5.486e-05,0.2876,0.01886
+relu,Specific Growth Rate [d^-1],0.02653,8.403e-05,0.4001,0.008306
+relu,Specific Production Rate [pg cell^-1 d^-1],2.478,0.01505,0.467,0.004764
+leakyrelu,Specific Death Rate [d^-1],0.003237,3.373e-05,0.2862,0.01704
+leakyrelu,Specific Growth Rate [d^-1],0.02653,0.0003281,0.4001,0.01175
+leakyrelu,Specific Production Rate [pg cell^-1 d^-1],2.483,0.02259,0.4679,0.006006
