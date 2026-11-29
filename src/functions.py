@@ -235,7 +235,7 @@ def plot_cv_losses(df_losses):
         ax[row, col].legend(fontsize=Fontsize_legend)
 
     os.makedirs(Figures_Path, exist_ok=True)
-    fig.savefig(os.path.join(Figures_Path, "figure_4_fold_convergence.png"))
+    fig.savefig(os.path.join(Figures_Path, "figure_01_fold_convergence.png"))
     plt.close(fig)
 
 
