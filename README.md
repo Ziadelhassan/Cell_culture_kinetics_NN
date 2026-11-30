@@ -5,9 +5,9 @@ This project implements and optimizes a fully connected neural network (FCNN) de
 
 ## Highlights
 - Engineered a multi-output fully connected neural network (FCNN) to simultaneously predict specific cell growth, death, and recombinant protein production rates from seven bioprocess variables.
-- Preprocessed multi-scale experimental bioreactor data through train-validation-test splitting and feature normalization to prevent data leakage and stabilize gradient descent.
+- Preprocessed simulated bioprocess data by splitting the dataset and standardizing the input features and prediction targets.
 - Optimized network architecture and training hyperparameters—including hidden layers, activation functions, learning rate, batch size, and weight decay—to capture complex, nonlinear cellular kinetics without overfitting.
-- Evaluated model generalization on unseen test data using statistical error metrics and parity plots to validate predictive accuracy across varying culture conditions.
+- Evaluated prediction accuracy using cross-validation and examined training and validation loss curves.
 - Compared the FCNN model performance with an optimized polynomial regression model to demonstrate the superior ability of more complex models to fit high dimensional non-linear bioprocesses.
 
 ## Environment
@@ -16,7 +16,7 @@ This project implements and optimizes a fully connected neural network (FCNN) de
 - numpy 2.5.2
 - pandas 3.0.5
 - scikit-learn 1.9.0
-- torch 2.13.0+cpu
+- torch 2.14.0
 
 ## Code Design
 
@@ -65,7 +65,7 @@ The neural network hyperparameters are optimized using a grid search implemented
 - `batch_size`
 - `weight_decay`
 
-A total of 96 hyperparameter combinations are evaluated. Each configuration is used to train a neural network using the training dataset, and its predictive performance is assessed using the normalized root mean squared error (NRMSE) on the test dataset. NRMSE allows prediction errors across the three targets to be evaluated on a comparable scale. The configurations are then ranked based on their overall NRMSE, with lower values indicating better predictive performance.
+A total of 96 hyperparameter combinations are evaluated. Each configuration is trained on a subset of the training data and scored using normalized root mean squared error (NRMSE) on a validation split drawn from the training data. NRMSE allows prediction errors across the three targets to be evaluated on a comparable scale. The configurations are then ranked based on their overall NRMSE, with lower values indicating better predictive performance.
 The configuration with the lowest overall NRMSE is elected as the optimal baseline model. Its hyperparameter values are then passed into a 4-fold cross validation, a one factor at a time sensitivity analysis and comparison with the polynomial regression baseline. This provides a starting point for evaluating the neural network and showing how individual hyperparameters influence model performance. 
 
 ### Four-Fold Cross-Validation
@@ -258,7 +258,7 @@ To establish a classical baseline, polynomial regression models of degrees 1 thr
 
 See the [polynomial regression summary](tables/12_table_poly_summary.csv) and the [full cross-validation results](tables/11_table_poly_results.csv) for all eight degrees.
 
-At degree 1, elevated training and validation NRMSEs (overall 0.6037 ± 0.002342) confirm that linear models underfit cellular kinetics. Overall validation error decreases steadily up to degree 5, which achieves the lowest overall validation NRMSE of 0.3919 ± 0.005042. On final evaluation, the degree 5 model achieves target NRMSEs of 0.3951 ± 0.01012 for Specific Growth Rate, 0.2886 ± 0.01498 for Specific Death Rate, and 0.4594 ± 0.005480 for Specific Production Rate. Beyond degree 5, training error keeps dropping while validation NRMSE spikes sharply to 0.6631 ± 0.01024 at degree 8.
+At degree 1, elevated training and validation NRMSEs (overall 0.6037 ± 0.002342) confirm that linear models underfit cellular kinetics. Overall validation error decreases steadily up to degree 5, which achieves the lowest overall validation NRMSE of 0.3919 ± 0.005042. In four-fold cross-validation, the degree-5 polynomial achieved NRMSEs of 0.4029 ± 0.008857 for specific growth rate, 0.2926 ± 0.01148 for specific death rate, and 0.4804 ± 0.004447 for specific production rate. Beyond degree 5, training error keeps dropping while validation NRMSE spikes sharply to 0.6631 ± 0.01024 at degree 8.
 
 ### Neural Network vs. Polynomial Regression
 Comparing the 4-fold cross-validation results of the optimized FCNN and the degree-5 polynomial model reveals distinct trade-offs in target accuracy and runtime:
