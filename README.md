@@ -97,13 +97,14 @@ More levels were given to hidden layer architecture and activation function beca
 #### Search Space, Epoch Count, and Grid Design
 The neural network was trained for a maximum of 200 epochs per run. The training and validation loss curves across all four folds show a sharp decrease during the first 15–20 epochs, followed by a more gradual decrease as training progresses. The losses begin to approach a plateau around 0.3 and become relatively flat by approximately 100 epochs, with only minor changes during the remaining training. Both losses follow a similar trend across the four folds, with only small fluctuations during the later epochs. This indicates that the neural network learns most of the patterns in the data during the early stages of training, while additional epochs produce smaller improvements. 
 
-*Figure: Four-Fold Cross-Validation Training and Validation Loss Curves across training epochs.*
-![Training and validation loss curves showing convergence across epochs](figures/figure_4_fold_convergence.png)
+*Figure 1. Neural network training and validation loss by epoch for each of the four cross-validation folds.*
+![Training and validation loss curves for the four cross-validation folds](figures/figure_01_fold_convergence.png)
 A maximum of 200 epochs was selected to provide sufficient training time and allow the model to reach a stable convergence point across all four folds, even though fewer epochs may have been sufficient. The model also saves the weights associated with the lowest validation loss, allowing the best performing model during training to be used.
 
 ### Grid Search Results and Selected Neural Network
 The grid search identified the following optimal hyperparameter configuration:
 
+*Table 1. Neural network hyperparameters selected by grid search.*
 | Hyperparameter | Parameter Name | Optimal Value |
 | :--- | :--- | :--- |
 | Hidden layers | `hidden_layers` | `(32, 16, 8)` |
@@ -114,8 +115,7 @@ The grid search identified the following optimal hyperparameter configuration:
 
 This configuration achieved an overall NRMSE of `0.377789`, the lowest value among the 96 combinations evaluated. The next best configuration achieved an NRMSE of `0.378082` using the same hidden layer architecture and activation function with a larger batch size of `512`, while a narrower `(16, 8)` architecture achieved `0.378735`.
 
-*Table 1: Top five neural network configurations identified through grid search, ranked by overall NRMSE.*
-
+*Table 2. Top five neural network configurations ranked by overall grid-search NRMSE.*
 | Rank | Hidden Layers | Activation | Learning Rate | Batch Size | Weight Decay | Overall NRMSE |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `(32, 16, 8)` | `sigmoid` | `0.01` | `256` | `0.00` | `0.377789` |
@@ -133,8 +133,7 @@ The selected network architecture consisted of three hidden layers containing 32
 
 As discussed previously, the training and validation loss curves across all four folds followed a consistent trajectory, with losses decreasing sharply during early training before gradually approaching a stable plateau. The validation curves followed a similar pattern, indicating consistent learning behaviour across the different data folds. Combining the results from all four folds using the mean and standard deviation provides a summary of both prediction performance and variation between folds:
 
-*Table 2: Four-fold cross-validation mean and standard deviation for RMSE and NRMSE across bioprocess targets.*
-
+*Table 3. Four-fold cross-validation RMSE and NRMSE (mean ± SD) for each prediction target.*
 | Target | RMSE Mean | RMSE Std. Dev. | NRMSE Mean | NRMSE Std. Dev. |
 | :--- | :--- | :--- | :--- | :--- |
 | Specific Death Rate [d^-1] | `0.003241` | `0.000034` | `0.288551` | `0.014978` |
@@ -148,6 +147,7 @@ Detailed fold metrics and epoch loss records were exported to `tables/02_table_4
 ### One-Factor-at-a-Time Baseline
 The baseline used the hyperparameters selected by the grid search: hidden layers of `(32, 16, 8)`, sigmoid activation, a learning rate of `0.01`, a batch size of `256`, and a weight decay of `0.0`. We evaluated this configuration on the same three folds used in the five comparisons so that each change in model error could be compared against a common baseline.
 
+*Table 4. Three-fold cross-validation NRMSE (mean ± SD) for each prediction target at the one-factor-at-a-time baseline.*
 | Prediction target | Three-fold NRMSE (mean ± SD) |
 | --- | ---: |
 | Specific growth rate | 0.3962 ± 0.0090 |
@@ -160,6 +160,7 @@ The baseline had an overall mean NRMSE of **0.3803**, calculated by averaging th
 
 We compared the baseline architecture `(32, 16, 8)` with two smaller architectures and two larger ones using the same three cross-validation folds. Activation, learning rate, batch size, and weight decay were held at their baseline values.
 
+*Table 5. Three-fold mean NRMSE by hidden-layer architecture, by target and overall.*
 | Hidden layers | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
 | --- | ---: | ---: | ---: | ---: |
 | `(8,)` | 0.5297 | 0.2890 | 0.5763 | 0.4650 |
@@ -174,6 +175,7 @@ The baseline had the lowest overall mean NRMSE, but all four architectures with 
 ### Effect of Activation Function
 We compared sigmoid, tanh, ReLU, and LeakyReLU using the same three cross-validation folds. Hidden-layer architecture, learning rate, batch size, and weight decay were held at their baseline values.
 
+*Table 6. Three-fold mean NRMSE by activation function, by target and overall.*
 | Activation function | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
 | --- | ---: | ---: | ---: | ---: |
 | Sigmoid (baseline) | 0.3962 | 0.2855 | 0.4593 | **0.3803** |
@@ -187,6 +189,7 @@ All four activation functions scored within 0.005 in overall mean NRMSE. These r
 ### Effect of Learning Rate
 We compared the baseline learning rate of `0.01` with two lower values (`0.001` and `0.005`) and two higher values (`0.02` and `0.03`) using the same three cross-validation folds. Hidden-layer architecture, activation function, batch size, and weight decay were held at their baseline values.
 
+*Table 7. Three-fold mean NRMSE by learning rate, by target and overall.*
 | Learning rate | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
 | --- | ---: | ---: | ---: | ---: |
 | `0.001` | 0.4163 | 0.2997 | 0.4713 | 0.3958 |
@@ -201,6 +204,7 @@ The baseline of `0.01` gave the lowest mean NRMSE for each target, although `0.0
 ### Effect of Batch Size
 We compared the baseline batch size of `256` with two smaller sizes (`64` and `128`) and two larger sizes (`512` and `1024`) using the same three cross-validation folds. Hidden-layer architecture, activation function, learning rate, and weight decay were held at their baseline values.
 
+*Table 8. Three-fold mean NRMSE by batch size, by target and overall.*
 | Batch size | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
 | --- | ---: | ---: | ---: | ---: |
 | `64` | 0.3968 | 0.2884 | 0.4602 | 0.3818 |
@@ -215,6 +219,7 @@ Overall mean NRMSE varied by only about 0.0022 across the five batch sizes, so b
 ### Effect of Weight Decay
 Because the baseline weight decay was `0.0`, we compared it with four higher values using the same three cross-validation folds. Hidden-layer architecture, activation function, learning rate, and batch size were held at their baseline values.
 
+*Table 9. Three-fold mean NRMSE by weight decay, by target and overall.*
 | Weight decay | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
 | --- | ---: | ---: | ---: | ---: |
 | `0.0` (baseline) | 0.3962 | 0.2855 | 0.4593 | **0.3803** |
@@ -234,11 +239,10 @@ We would also train the `0.001` learning-rate models for more than 200 epochs an
 ### Polynomial Regression Degree Selection
 To establish a classical baseline, polynomial regression models of degrees 1 through 8 were evaluated using 4-fold cross-validation. The plots and table below show the performance and evaluation metrics of the polynomial model at different degrees.
 
-*Figure: Polynomial regression RMSE across polynomial degrees 1 through 8.*
+*Figure 2. Polynomial regression RMSE across polynomial degrees 1 through 8.*
 ![Polynomial regression model performance across degrees 1 to 8](figures/figure_02_validation_curve_poly.png)
 
-*Table 3: Polynomial regression four-fold cross-validation NRMSE across degrees 1 through 8.*
-
+*Table 10. Four-fold validation NRMSE (mean ± SD) for polynomial degrees 1–8, by target and overall.*
 | Degree | Overall NRMSE | Specific Growth Rate NRMSE | Specific Death Rate NRMSE | Specific Production Rate NRMSE |
 | :--- | :--- | :--- | :--- | :--- |
 | `1` | `0.6037 ± 0.002342` | `0.7221 ± 0.008682` | `0.3491 ± 0.0144` | `0.7398 ± 0.0149` |
@@ -255,8 +259,7 @@ At degree 1, elevated training and validation NRMSEs (overall 0.6037 ± 0.002342
 ### Neural Network vs. Polynomial Regression
 Comparing the 4-fold cross-validation results of the optimized FCNN and the degree-5 polynomial model reveals distinct trade-offs in target accuracy and runtime:
 
-*Table 4: Four-fold cross-validation NRMSE comparison and training time between the optimized FCNN and degree-5 polynomial regression.*
-
+*Table 11. Four-fold validation NRMSE (mean ± SD) and training time for the optimized neural network and degree-5 polynomial regression.*
 | Model | Growth NRMSE | Death NRMSE | Production NRMSE | Training Time |
 | :--- | :--- | :--- | :--- | :--- |
 | Optimized FCNN | `0.3951 ± 0.01012` | `0.2886 ± 0.01498` | `0.4594 ± 0.005480` | Minutes |
