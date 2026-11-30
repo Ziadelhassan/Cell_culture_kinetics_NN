@@ -76,7 +76,9 @@ For each fold, the model records training and validation losses throughout the 2
 Using a single training and validation split can make model performance dependent on how the observations are distributed between the two subsets. Four-fold cross validation provides a more consistent evaluation by testing the selected neural network across different subsets of the training data. It also allows the training and validation loss curves to be examined across all four folds to assess whether the selected epoch limit is enough for convergence.
 
 ### One-Factor-at-a-Time Experiments with Three-Fold Cross-Validation
-Ziad
+After the four-fold evaluation, `main.py` evaluates the neural network selected by the grid search using three-fold cross-validation on the training set. This produces a baseline measured on the same three folds used for the comparisons. The program saves this baseline in `tables/05_table_3_fold_baseline.csv` so it can be reused across all five comparisons.
+In `src/functions.py`, `comparison_values()` selects the values to test for hidden-layer architecture, activation function, learning rate, batch size, and weight decay. For each alternative, `run_one_factor_comparisons()` changes one hyperparameter and keeps the other four at their baseline values. Each configuration is trained on two folds and evaluated on the third, with each fold held out once. Using the same splits for every configuration helps isolate the effect of the hyperparameter being changed.
+For each of the three prediction targets, the code calculates RMSE and NRMSE on each held-out fold, then summarizes both metrics using their mean and standard deviation across the three folds. It exports one CSV per hyperparameter to the `tables/` directory (files `06_table_activation_3_fold.csv` through `10_table_weight_decay_3_fold.csv`) for use in the Analysis section.
 
 ### Polynomial Regression Pipeline and Degree Selection
 After completing the neural network experiments, the program constructs a scikit-learn pipeline, standardizes the features, and evaluates polynomial degrees 1 through 8 via 4-fold GridSearchCV on x_train and y_train. A custom scoring dictionary tracks combined and target-specific negative RMSE. The script then saves the full cross-validation dictionary, negates scores back into positive physical units for a clean summary table, and plots a 2×2 training-versus-validation RMSE curve using matplotlib. High-degree polynomial expansion magnifies large-scale features like viable cell density, causing numerical instability unless StandardScaler is fitted independently inside each fold. Converting scikit-learn’s negative RMSE back to positive units and plotting validation curves clearly exposes where higher polynomial degrees begin to overfit. The summary table and plots generated afterward allow for a clean visual representation of the results. This stage establishes a rigorous classical benchmark under the exact same 4-fold cross-validation framework as the optimal FCNN, enabling a direct comparison of predictive accuracy and generalization across both modeling approaches. This comparison begins the trade-off analysis between model performance and model complexity.
@@ -141,26 +143,92 @@ As discussed previously, the training and validation loss curves across all four
 The specific death rate had the lowest mean NRMSE of 0.2886, followed by the specific growth rate at 0.3951 and the specific production rate at 0.4594. This indicates that the model predicted the specific death rate most accurately relative to its target range and the specific production rate was the most difficult target to predict. The standard deviations were relatively small across all three targets, meaning the model performance was consistent between folds. 
 
 Detailed fold metrics and epoch loss records were exported to `tables/02_table_4_fold_metrics.csv` and `tables/04_table_4_fold_losses.csv` respectively.
+
 ### One-Factor-at-a-Time Baseline
-Ziad
+The baseline used the hyperparameters selected by the grid search: hidden layers of `(32, 16, 8)`, sigmoid activation, a learning rate of `0.01`, a batch size of `256`, and a weight decay of `0.0`. We evaluated this configuration on the same three folds used in the five comparisons so that each change in model error could be compared against a common baseline.
+
+| Prediction target | Three-fold NRMSE (mean ± SD) |
+| --- | ---: |
+| Specific growth rate | 0.3962 ± 0.0090 |
+| Specific death rate | 0.2855 ± 0.0181 |
+| Specific production rate | 0.4593 ± 0.0031 |
+
+The baseline had an overall mean NRMSE of **0.3803**, calculated by averaging the mean NRMSEs of the three targets. The model had the lowest normalized error for the specific death rate and the highest for the specific production rate. The following sections compare each tested value with this baseline while keeping the other four hyperparameters fixed. The full RMSE and NRMSE results are available in [the three-fold baseline table](tables/05_table_3_fold_baseline.csv).
 
 ### Effect of Hidden-Layer Architecture
-Ziad
+
+We compared the baseline architecture `(32, 16, 8)` with two smaller architectures and two larger ones using the same three cross-validation folds. Activation, learning rate, batch size, and weight decay were held at their baseline values.
+
+| Hidden layers | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
+| --- | ---: | ---: | ---: | ---: |
+| `(8,)` | 0.5297 | 0.2890 | 0.5763 | 0.4650 |
+| `(16, 8)` | 0.3981 | 0.2842 | 0.4593 | 0.3805 |
+| `(32, 16, 8)` (baseline) | 0.3962 | 0.2855 | 0.4593 | **0.3803** |
+| `(64, 32, 16)` | 0.3949 | 0.2875 | 0.4601 | 0.3808 |
+| `(128, 64, 32)` | 0.3977 | 0.2882 | 0.4615 | 0.3825 |
+
+The largest improvement came from moving from one hidden layer `(8,)` to two `(16, 8)`. The overall mean NRMSE fell from 0.4650 to 0.3805, mainly because prediction errors decreased for growth and production rates. Death rate NRMSE varied by less than 0.005 across all five architectures, making it the least sensitive to architecture in this comparison.
+The baseline had the lowest overall mean NRMSE, but all four architectures with at least two hidden layers scored within 0.0022 of one another. The `(16, 8)` model came within 0.0002 of the baseline, making it a simpler option with comparable prediction error. Increasing the layer widths beyond the baseline gave no improvement in overall mean NRMSE under the settings tested. The full results, including standard deviations across folds, are available in [the architecture comparison table](tables/07_table_hidden_layers_3_fold.csv).
 
 ### Effect of Activation Function
-Ziad
+We compared sigmoid, tanh, ReLU, and LeakyReLU using the same three cross-validation folds. Hidden-layer architecture, learning rate, batch size, and weight decay were held at their baseline values.
+
+| Activation function | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
+| --- | ---: | ---: | ---: | ---: |
+| Sigmoid (baseline) | 0.3962 | 0.2855 | 0.4593 | **0.3803** |
+| Tanh | 0.4041 | 0.2885 | 0.4630 | 0.3852 |
+| ReLU | 0.4001 | 0.2876 | 0.4670 | 0.3849 |
+| LeakyReLU | 0.4001 | 0.2862 | 0.4679 | 0.3847 |
+
+Sigmoid gave the lowest mean NRMSE for all three targets. Its overall mean NRMSE was about 0.0044 lower than LeakyReLU, the next best option. The largest difference across activation functions was for the production rate, where mean NRMSE ranged from 0.4593 to 0.4679. The death rate was the least sensitive, with values ranging from 0.2855 to 0.2885.
+All four activation functions scored within 0.005 in overall mean NRMSE. These results support keeping sigmoid for the baseline configuration, with a small advantage under the settings tested. The full results are available in [the activation comparison table](tables/06_table_activation_3_fold.csv).
 
 ### Effect of Learning Rate
-Ziad
+We compared the baseline learning rate of `0.01` with two lower values (`0.001` and `0.005`) and two higher values (`0.02` and `0.03`) using the same three cross-validation folds. Hidden-layer architecture, activation function, batch size, and weight decay were held at their baseline values.
+
+| Learning rate | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
+| --- | ---: | ---: | ---: | ---: |
+| `0.001` | 0.4163 | 0.2997 | 0.4713 | 0.3958 |
+| `0.005` | 0.3964 | 0.2866 | 0.4595 | 0.3808 |
+| `0.01` (baseline) | 0.3962 | 0.2855 | 0.4593 | **0.3803** |
+| `0.02` | 0.3963 | 0.2905 | 0.4618 | 0.3829 |
+| `0.03` | 0.3968 | 0.2903 | 0.4616 | 0.3829 |
+
+The lowest learning rate, `0.001`, gave the highest mean NRMSE for all three targets. The growth rate showed the largest difference, with its mean NRMSE falling from 0.4163 at `0.001` to 0.3962 at `0.01`. Since a smaller learning rate makes smaller weight updates, `0.001` may have needed more than the 200 epochs used in these comparisons.
+The baseline of `0.01` gave the lowest mean NRMSE for each target, although `0.005` came within 0.0005 in overall mean NRMSE. At `0.02` and `0.03`, growth rate errors stayed close to the baseline, while death and production rate errors rose slightly. The full results are available in [the learning rate comparison table](tables/08_table_learning_rate_3_fold.csv).
 
 ### Effect of Batch Size
-Ziad
+We compared the baseline batch size of `256` with two smaller sizes (`64` and `128`) and two larger sizes (`512` and `1024`) using the same three cross-validation folds. Hidden-layer architecture, activation function, learning rate, and weight decay were held at their baseline values.
+
+| Batch size | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
+| --- | ---: | ---: | ---: | ---: |
+| `64` | 0.3968 | 0.2884 | 0.4602 | 0.3818 |
+| `128` | 0.3962 | 0.2865 | 0.4601 | 0.3809 |
+| `256` (baseline) | 0.3962 | 0.2855 | 0.4593 | **0.3803** |
+| `512` | 0.3979 | 0.2864 | 0.4595 | 0.3813 |
+| `1024` | 0.3998 | 0.2871 | 0.4608 | 0.3826 |
+
+The baseline batch size of `256` gave the lowest overall mean NRMSE. It had the lowest errors for death and production rates and tied with `128` for growth rate at the reported precision. As batch size increased from `256` to `1024`, growth rate NRMSE rose from 0.3962 to 0.3998, the largest increase among the three targets over that interval.
+Overall mean NRMSE varied by only about 0.0022 across the five batch sizes, so batch size had little effect on prediction error over the range tested. The full results are available in [the batch size comparison table](tables/09_table_batch_size_3_fold.csv).
 
 ### Effect of Weight Decay
-Ziad
+Because the baseline weight decay was `0.0`, we compared it with four higher values using the same three cross-validation folds. Hidden-layer architecture, activation function, learning rate, and batch size were held at their baseline values.
+
+| Weight decay | Growth rate NRMSE | Death rate NRMSE | Production rate NRMSE | Overall mean NRMSE |
+| --- | ---: | ---: | ---: | ---: |
+| `0.0` (baseline) | 0.3962 | 0.2855 | 0.4593 | **0.3803** |
+| `0.001` | 0.3963 | 0.2852 | 0.4594 | **0.3803** |
+| `0.01` | 0.3986 | 0.2882 | 0.4608 | 0.3825 |
+| `0.03` | 0.4102 | 0.2921 | 0.4684 | 0.3902 |
+| `0.1` | 0.4414 | 0.3110 | 0.4925 | 0.4150 |
+
+The baseline and `0.001` gave the same overall mean NRMSE to four decimal places. At `0.001`, the death rate error decreased slightly, while the growth and production rate errors increased slightly. From `0.01` onward, error increased for all three targets as weight decay rose. The growth rate showed the largest increase from the baseline, with its mean NRMSE rising from 0.3962 to 0.4414 at `0.1`.
+These results support keeping `0.0` for the baseline configuration. A small amount of weight decay gave nearly identical prediction errors, while stronger regularization reduced accuracy across all three targets under the settings tested. The full results are available in [the weight decay comparison table](tables/10_table_weight_decay_3_fold.csv).
 
 ### Next Steps with More Computational Resources
-Ziad
+We would first run a focused search that varies hidden-layer architecture and learning rate together. The `(16, 8)` architecture came within 0.0002 of the `(32, 16, 8)` baseline in overall mean NRMSE, and learning rates of `0.005` and `0.01` gave similar errors. Testing these combinations together would show whether the simpler network performs better with a different learning rate. We would start with sigmoid activation, a batch size of `256`, and zero weight decay, since the activation and batch size sweeps showed small differences and stronger weight decay increased error for all three targets.
+
+We would also train the `0.001` learning-rate models for more than 200 epochs and inspect their validation loss curves. This would help determine whether their higher errors were due to slower convergence. Finally, we would repeat the most promising configurations with several random seeds to check whether small differences in mean NRMSE are consistent. We would track training time alongside error to see whether the smaller architecture offers a practical advantage at similar accuracy.
 
 ### Polynomial Regression Degree Selection
 To establish a classical baseline, polynomial regression models of degrees 1 through 8 were evaluated using 4-fold cross-validation. The plots and table below show the performance and evaluation metrics of the polynomial model at different degrees.
