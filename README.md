@@ -111,6 +111,7 @@ The grid search identified the following optimal hyperparameter configuration:
 | Learning rate | `learning_rate` | `0.01` |
 | Batch size | `batch_size` | `256` |
 | Weight decay | `weight_decay` | `0.0` |
+
 This configuration achieved an overall NRMSE of `0.377789`, the lowest value among the 96 combinations evaluated. The next best configuration achieved an NRMSE of `0.378082` using the same hidden layer architecture and activation function with a larger batch size of `512`, while a narrower `(16, 8)` architecture achieved `0.378735`.
 
 *Table 1: Top five neural network configurations identified through grid search, ranked by overall NRMSE.*
