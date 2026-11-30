@@ -181,17 +181,19 @@ To establish a classical baseline, polynomial regression models of degrees 1 thr
 | `7` | `0.4456 ± 0.00425` | `0.453 ± 0.006988` | `0.3426 ± 0.01252` | `0.5411 ± 0.007712` |
 | `8` | `0.6631 ± 0.01024` | `0.6824 ± 0.01468` | `0.5097 ± 0.02302` | `0.7973 ± 0.03239` |
 
-At degree 1, elevated training and validation RMSEs (overall 1.328 ± 0.03251) confirm that linear models underfit cellular kinetics. Validation error decreases steadily up to degree 5, which achieves the lowest overall RMSE of 0.8605 ± 0.007817, with target RMSEs of 0.02663 ± 0.0002344 d⁻¹ for Specific Growth Rate, 0.003294 ± 2.976 × 10⁻⁵ d⁻¹ for Specific Death Rate, and 2.552 ± 0.02333 pg cell⁻¹ d⁻¹ for Specific Production Rate. Beyond degree 5, training error keeps dropping while validation RMSE spikes sharply to 1.434 ± 0.04146 at degree 8 as the expanded polynomial terms overfit experimental noise. Thus, degree 5 was selected as optimal.
+At degree 1, elevated training and validation NRMSEs (overall 0.6037 ± 0.002342) confirm that linear models underfit cellular kinetics. Overall validation error decreases steadily up to degree 5, which achieves the lowest overall validation NRMSE of 0.3919 ± 0.005042. On final evaluation, the degree 5 model achieves target NRMSEs of 0.3951 ± 0.01012 for Specific Growth Rate, 0.2886 ± 0.01498 for Specific Death Rate, and 0.4594 ± 0.005480 for Specific Production Rate. Beyond degree 5, training error keeps dropping while validation NRMSE spikes sharply to 0.6631 ± 0.01024 at degree 8.
+
 ### Neural Network vs. Polynomial Regression
 Comparing the 4-fold cross-validation results of the optimized FCNN and the degree-5 polynomial model reveals distinct trade-offs in target accuracy and runtime:
 
-*Table 4: Four-fold cross-validation RMSE comparison and training time between the optimized FCNN and degree-5 polynomial regression.*
+*Table 4: Four-fold cross-validation NRMSE comparison and training time between the optimized FCNN and degree-5 polynomial regression.*
 
-| Model | Growth RMSE ($\text{d}^{-1}$) | Death RMSE ($\text{d}^{-1}$) | Production RMSE ($\text{pg cell}^{-1}\ \text{d}^{-1}$) | Training Time |
+| Model | Growth NRMSE | Death NRMSE | Production NRMSE | Training Time |
 | :--- | :--- | :--- | :--- | :--- |
-| Optimized FCNN | `0.02617 ± 0.0003282` | `0.003241 ± 3.354 × 10^-5` | `2.442 ± 0.01937` | Minutes |
-| Polynomial (Degree 5) | `0.02663 ± 0.0002344` | `0.003294 ± 2.976 × 10^-5` | `2.552 ± 0.02333` | Minutes |
-Both models achieve nearly identical accuracy on Specific Death Rate (0.003287 vs. 0.003294 d⁻¹), while the degree-5 polynomial slightly outperforms on Specific Growth Rate (0.02663 vs. 0.02709 d⁻¹). However, the FCNN reduces Specific Production Rate error by ~2.6% (2.486 vs. 2.552 pg cell⁻¹ d⁻¹) with lower fold-to-fold variance, demonstrating superior capacity to capture nonlinear metabolic saturation effects. Overall, despite the similar results, the FCNN model was slightly better with a lower RMSE across 2 of the 3 targets and with smaller standard deviations as well. Computationally, fitting both models completed in a few minutes with the selected hyperparameters. In certain cases, the FCNN hyperparameters, such as the number of epochs, can easily be increased to better model the process and capture subtle patterns that the polynomial model would fail to detect. This will also extend the model's training time, but makes the FCNN the preferable model when training speed isn't the most important factor and high accuracy is paramount.
+| Optimized FCNN | `0.3951 ± 0.01012` | `0.2886 ± 0.01498` | `0.4594 ± 0.005480` | Minutes |
+| Polynomial (Degree 5) | `0.4029 ± 0.008857` | `0.2926 ± 0.01148` | `0.4804 ± 0.004447` | Minutes |
+
+The optimized FCNN outperforms the degree-5 polynomial across all three targets. Both models achieve close accuracy on Specific Death Rate (`0.2886` vs. `0.2926`, a ~1.4% reduction) and Specific Growth Rate (`0.3951` vs. `0.4029`, a ~1.9% reduction). However, the FCNN provides its largest gain on Specific Production Rate, reducing NRMSE by ~4.4% (`0.4594` vs. `0.4804`), demonstrating superior capacity to capture nonlinear metabolic saturation effects. Overall, despite the close results on growth and death rates, the FCNN achieved a lower NRMSE across all 3 targets. Computationally, fitting both models completed in a few minutes with the selected hyperparameters, although the polynomial model was slightly faster. In certain cases, the FCNN hyperparameters can be changed to better model the process and capture subtle patterns that the polynomial model would fail to detect. This will also extend the model's training time, but makes the FCNN the preferable model when training speed isn't the most important factor and high accuracy is paramount.
 
 
 ### References
