@@ -65,6 +65,7 @@ The neural network hyperparameters are optimized using a grid search implemented
 - `learning_rate`
 - `batch_size`
 - `weight_decay`
+
 A total of 96 hyperparameter combinations are evaluated. Each configuration is used to train a neural network using the training dataset, and its predictive performance is assessed using the normalized root mean squared error (NRMSE) on the test dataset. NRMSE allows prediction errors across the three targets to be evaluated on a comparable scale. The configurations are then ranked based on their overall NRMSE, with lower values indicating better predictive performance.
 
 The configuration with the lowest overall NRMSE is elected as the optimal baseline model. Its hyperparameter values are then passed into a 4-fold cross validation, a one factor at a time sensitivity analysis and comparison with the polynomial regression baseline. This provides a starting point for evaluating the neural network and showing how individual hyperparameters influence model performance. 
