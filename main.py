@@ -38,6 +38,7 @@ _, df_baseline, _ = sf.run_cross_validation(
     verbose=False,
     on_fit_complete=report_fit,)
 sf.save_results(df_baseline, "05_table_3_fold_baseline.csv", float_format="%.4g")
+sf.run_one_factor_comparisons(x_train, y_train, targets, optimal_params, df_baseline, n_splits=n_folds_one_factor, epochs=EPOCHS, on_fit_complete=report_fit,)
 
 # 5. Run polynomial regression grid search
 print("\nRunning polynomial regression grid search...", flush=True)
@@ -45,14 +46,11 @@ print("\nRunning polynomial regression grid search...", flush=True)
 df_poly, df_summary = sf.run_polynomial_grid_search(
     x_train, y_train, targets,
     n_splits=n_Folds_Optimal,
-    on_fit_complete=report_fit,
-)
+    on_fit_complete=report_fit,)
 
 sf.save_results(df_poly, "11_table_poly_results.csv", float_format="%.4g")
 sf.save_results(df_summary, "12_table_poly_summary.csv", float_format="%.4g")
 
-sf.plot_poly_validation_curves(
-    df_poly, targets, "figure_02_validation_curve_poly.png"
-)
+sf.plot_poly_validation_curves(df_poly, targets, "figure_02_validation_curve_poly.png")
 
 print()
